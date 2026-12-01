@@ -37,6 +37,8 @@ export interface TranslationDictionary {
     lakshyaSub: string;
     satsang: string;
     satsangSub: string;
+    calendar?: string;
+    calendarSub?: string;
     account: string;
     settings: string;
     signOut: string;

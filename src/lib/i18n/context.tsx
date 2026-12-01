@@ -40,25 +40,6 @@ function getInitialLanguage(serverLang?: string | null): LanguageCode {
   if (serverLang && SUPPORTED_LANGUAGES.some((l) => l.code === serverLang)) {
     return serverLang as LanguageCode;
   }
-  if (typeof window !== "undefined") {
-    try {
-      const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-      if (stored && SUPPORTED_LANGUAGES.some((l) => l.code === stored)) {
-        return stored as LanguageCode;
-      }
-      const match = document.cookie.match(
-        new RegExp(`(?:^|; )${LANGUAGE_COOKIE_NAME}=([^;]+)`)
-      );
-      if (match && match[1]) {
-        const decoded = decodeURIComponent(match[1]);
-        if (SUPPORTED_LANGUAGES.some((l) => l.code === decoded)) {
-          return decoded as LanguageCode;
-        }
-      }
-    } catch {
-      // Ignore storage/cookie exceptions
-    }
-  }
   return DEFAULT_LANGUAGE;
 }
 
@@ -81,6 +62,32 @@ export function LanguageProvider({
   const isRtl = dir === "rtl";
 
   const dict = React.useMemo(() => getDictionary(language), [language]);
+
+  // Client-side hydration sync: read stored preference on mount without breaking SSR
+  React.useEffect(() => {
+    try {
+      const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+      if (stored && SUPPORTED_LANGUAGES.some((l) => l.code === stored)) {
+        if (stored !== language) {
+          setLanguageState(stored as LanguageCode);
+        }
+        return;
+      }
+      const match = document.cookie.match(
+        new RegExp(`(?:^|; )${LANGUAGE_COOKIE_NAME}=([^;]+)`)
+      );
+      if (match && match[1]) {
+        const decoded = decodeURIComponent(match[1]);
+        if (SUPPORTED_LANGUAGES.some((l) => l.code === decoded)) {
+          if (decoded !== language) {
+            setLanguageState(decoded as LanguageCode);
+          }
+        }
+      }
+    } catch {
+      // Ignore storage/cookie exceptions
+    }
+  }, []);
 
   // Synchronize DOM attributes and storage on change
   React.useEffect(() => {

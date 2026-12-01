@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell,
+  CalendarDays,
   Compass,
   Flame,
   LogOut,
@@ -35,8 +36,8 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   {
     href: "/drsti",
-    label: "DṚṢṬI",
-    shortLabel: "DṚṢṬI",
+    label: "Dṛṣṭi",
+    shortLabel: "Dṛṣṭi",
     icon: Compass,
     match: (pathname) =>
       pathname === "/" ||
@@ -73,9 +74,20 @@ const NAV_ITEMS: NavItem[] = [
     label: "Satsang",
     shortLabel: "Satsang",
     icon: Users,
+    match: (pathname) => pathname.startsWith("/rooms") || pathname.startsWith("/satsang"),
     bgImageSrc: "/media/nav-satsang.jpg",
     bgImagePositionClass: "object-center",
     bgImageMobilePositionClass: "object-[52%_center]",
+  },
+  {
+    href: "/calendar",
+    label: "Calendar",
+    shortLabel: "Calendar",
+    icon: CalendarDays,
+    match: (pathname) => pathname.startsWith("/calendar") || pathname.startsWith("/panchang"),
+    bgImageSrc: "/media/nav-calendar.jpg",
+    bgImagePositionClass: "object-center",
+    bgImageMobilePositionClass: "object-center",
   },
 ];
 
@@ -169,6 +181,7 @@ export function AppShell({
       if (href.startsWith("/sadhana/chant")) return t("nav.japa", defaultLabel);
       if (href.startsWith("/sadhana")) return t("nav.lakshya", defaultLabel);
       if (href.startsWith("/rooms")) return t("nav.satsang", defaultLabel);
+      if (href.startsWith("/calendar")) return t("nav.calendar", defaultLabel);
       return defaultLabel;
     },
     [t]
@@ -198,8 +211,13 @@ export function AppShell({
         className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col border-e border-white/45 bg-gradient-to-b from-[#FAF6EC]/76 via-[#F7F1E3]/68 to-[#FAF6EC]/78 backdrop-blur-2xl backdrop-saturate-150 shadow-[8px_0_32px_-12px_rgba(13,22,40,0.14)] lg:flex"
       >
         <div className="flex items-center gap-3 border-b border-sandalwood-border/60 px-5 py-5">
-          <div className="flex size-10 items-center justify-center rounded-[12px] bg-krishna-midnight/95 text-gold-antique shadow-sacred-sm">
-            <LotusEmblem size={22} />
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-krishna-midnight/95 text-gold-antique shadow-sacred-sm overflow-hidden border border-gold-antique/30">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/branding/smaran-main-logo.jpg"
+              alt="SMARAN Logo"
+              className="size-full object-cover rounded-[11px]"
+            />
           </div>
           <div className="min-w-0">
             <Link
@@ -335,8 +353,13 @@ export function AppShell({
               className="flex items-center gap-2 text-ink hover:text-peacock-deep transition-colors"
               aria-label="SMARAN Home"
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-krishna-midnight text-gold-antique">
-                <LotusEmblem size={18} />
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-krishna-midnight text-gold-antique overflow-hidden border border-gold-antique/30">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/branding/smaran-main-logo.jpg"
+                  alt="SMARAN Logo"
+                  className="size-full object-cover rounded-[7px]"
+                />
               </span>
               <span className="font-display text-base font-semibold whitespace-nowrap">
                 SMARAN{" "}
@@ -430,12 +453,12 @@ export function AppShell({
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation (44px+ hit areas, safe-area aware frosted glass) */}
+      {/* Mobile Bottom Navigation (48px+ touch targets, safe-area aware frosted glass, tactile press) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-white/45 bg-[#FAF6EC]/78 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-2xl backdrop-saturate-150 shadow-[0_-8px_28px_-12px_rgba(13,22,40,0.12)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-white/50 bg-[#FAF6EC]/85 px-2 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-2xl backdrop-saturate-150 shadow-[0_-8px_28px_-12px_rgba(13,22,40,0.14)] lg:hidden"
       >
-        <ul className="mx-auto grid max-w-md grid-cols-4 gap-1">
+        <ul className="mx-auto grid max-w-lg grid-cols-5 gap-1">
           {NAV_ITEMS.map((item) => {
             const isActive = isNavItemActive(item, pathname);
             const hasImage = Boolean(item.bgImageSrc);
@@ -446,11 +469,11 @@ export function AppShell({
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "group relative flex min-h-12 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-[10px] px-1 py-1 text-[11px] transition-colors duration-200",
+                    "group relative flex min-h-[50px] flex-col items-center justify-center gap-0.5 overflow-hidden rounded-xl px-1 py-1 text-xs transition-all duration-200 active:scale-[0.96]",
                     isActive
                       ? hasImage
-                        ? "bg-krishna-midnight font-medium text-ink-on-dark ring-1 ring-gold-antique/40"
-                        : "bg-peacock-deep font-medium text-ink-on-dark"
+                        ? "bg-krishna-midnight font-medium text-ink-on-dark ring-1 ring-gold-antique/40 shadow-xs"
+                        : "bg-peacock-deep font-medium text-ink-on-dark shadow-xs"
                       : cn(
                           "text-ink-muted hover:bg-linen hover:text-ink",
                           hasImage &&
@@ -480,7 +503,9 @@ export function AppShell({
                       strokeWidth={isActive ? 2 : 1.5}
                       aria-hidden={true}
                     />
-                    <span className="truncate">{getNavLabel(item.href, item.shortLabel)}</span>
+                    <span className="truncate text-[11px] font-medium tracking-tight">
+                      {getNavLabel(item.href, item.shortLabel)}
+                    </span>
                   </span>
                 </Link>
               </li>

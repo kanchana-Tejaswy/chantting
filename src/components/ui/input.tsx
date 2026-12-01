@@ -71,6 +71,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     <input
       ref={ref}
       type={type}
+      suppressHydrationWarning
       aria-invalid={hasError || undefined}
       className={cn(
         baseInputStyles,
@@ -95,6 +96,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     <textarea
       ref={ref}
       rows={rows}
+      suppressHydrationWarning
       aria-invalid={hasError || undefined}
       className={cn(
         baseInputStyles,
@@ -120,6 +122,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     <div className="relative">
       <select
         ref={ref}
+        suppressHydrationWarning
         aria-invalid={hasError || undefined}
         className={cn(
           baseInputStyles,
@@ -159,7 +162,15 @@ export const PasswordInput = React.forwardRef<
       <input
         ref={ref}
         type={visible ? "text" : "password"}
+        suppressHydrationWarning
         aria-invalid={hasError || undefined}
+        onKeyDown={(e) => {
+          if ((e.altKey || e.ctrlKey) && e.key.toLowerCase() === "v") {
+            e.preventDefault();
+            setVisible((prev) => !prev);
+          }
+          props.onKeyDown?.(e);
+        }}
         className={cn(
           baseInputStyles,
           "pr-12",
@@ -172,10 +183,12 @@ export const PasswordInput = React.forwardRef<
       />
       <button
         type="button"
+        tabIndex={0}
+        suppressHydrationWarning
         onClick={() => setVisible((prev) => !prev)}
         aria-label={visible ? "Hide password" : "Show password"}
         aria-pressed={visible}
-        title={visible ? "Hide password" : "Show password"}
+        title={visible ? "Hide password (Alt+V)" : "Show password (Alt+V)"}
         className="absolute top-1/2 right-1.5 inline-flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[8px] text-ink-muted transition-colors hover:bg-linen hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-antique"
       >
         {visible ? (

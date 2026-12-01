@@ -13,6 +13,7 @@ import {
   buildAuthRedirectPath,
   isProtectedRoute,
 } from "@/lib/auth/route-guard";
+import { resetRateLimitStore } from "@/lib/security/rate-limit";
 
 const mockAuth = {
   getClaims: vi.fn(),
@@ -65,6 +66,7 @@ import {
 describe("Phase 3 auth validation, redirects, and protected routes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetRateLimitStore();
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test_key_12345";
   });
@@ -82,6 +84,24 @@ describe("Phase 3 auth validation, redirects, and protected routes", () => {
         displayName: "Radhika",
         email: "bad-email",
         password: "short",
+      }).success
+    ).toBe(false);
+
+    expect(
+      signUpSchema.safeParse({
+        displayName: "Radhika",
+        email: "radhika@example.org",
+        password: "password123",
+        confirmPassword: "password123",
+      }).success
+    ).toBe(true);
+
+    expect(
+      signUpSchema.safeParse({
+        displayName: "Radhika",
+        email: "radhika@example.org",
+        password: "password123",
+        confirmPassword: "mismatched-password",
       }).success
     ).toBe(false);
 
@@ -113,11 +133,52 @@ describe("Phase 3 auth validation, redirects, and protected routes", () => {
   });
 
   it("prevents open redirects and detects protected routes", () => {
+    const maliciousVectors = [
+      "https://evil.example",
+      "http://evil.example",
+      "//evil.example",
+      "///evil.example",
+      "/\\evil.example",
+      "/\\\\evil.example",
+      "javascript:alert(1)",
+      "data:text/html,xss",
+      "vbscript:msgbox(1)",
+      "%2F%2Fevil.example",
+      "\\evil.example",
+      "\\\\evil.example",
+      "evil.example",
+      "/%09/evil.example",
+      "/%2e%2e/evil.example",
+      "/\t/evil.example",
+      "/\r\n/evil.example",
+      "/\r/evil.example",
+      "/\n/evil.example",
+      "//evil.example/%2f..",
+      "https:evil.example",
+      "jav\tascript:alert(1)",
+      "  https://evil.example",
+      "  //evil.example",
+      "  /\\evil.example",
+      "/\\/evil.example",
+      "/;@evil.example",
+      "/%5C%5Cevil.example",
+      "/%5cevil.example",
+      "/%00evil.example",
+      "/\x00/evil.example",
+      "/\x1f/evil.example",
+    ];
+
+    for (const vector of maliciousVectors) {
+      expect(sanitizeRedirectPath(vector)).toBe("/sadhana");
+    }
+
+    // Legitimate paths preserved
     expect(sanitizeRedirectPath("/sadhana")).toBe("/sadhana");
+    expect(sanitizeRedirectPath("/sadhana/chant")).toBe("/sadhana/chant");
+    expect(sanitizeRedirectPath("/rooms/vrindavan")).toBe("/rooms/vrindavan");
+    expect(sanitizeRedirectPath("/account")).toBe("/account");
     expect(sanitizeRedirectPath("/onboarding?edit=1")).toBe("/onboarding?edit=1");
-    expect(sanitizeRedirectPath("https://evil.example")).toBe("/sadhana");
-    expect(sanitizeRedirectPath("//evil.example")).toBe("/sadhana");
-    expect(sanitizeRedirectPath("/\\evil.example")).toBe("/sadhana");
+    expect(sanitizeRedirectPath("/sadhana?tab=history#today")).toBe("/sadhana?tab=history#today");
 
     expect(isProtectedRoute("/sadhana")).toBe(true);
     expect(isProtectedRoute("/sadhana/chant")).toBe(true);
@@ -187,6 +248,30 @@ describe("Phase 3 auth validation, redirects, and protected routes", () => {
     expect(signUpResult.needsEmailVerification).toBe(true);
     expect(signUpResult.pendingEmail).toBe("madhava@example.org");
 
+    // 1b. Password mismatch rejects cleanly
+    const mismatchForm = new FormData();
+    mismatchForm.set("displayName", "Madhava");
+    mismatchForm.set("email", "madhava@example.org");
+    mismatchForm.set("password", "strong-pass-123");
+    mismatchForm.set("confirmPassword", "different-pass-456");
+    const mismatchResult = await signUpWithPasswordAction({}, mismatchForm);
+    expect(mismatchResult.error).toBe("Passwords do not match.");
+
+    // 1c. Preserves next redirect parameter to onboarding
+    const signUpNextForm = new FormData();
+    signUpNextForm.set("displayName", "Madhava");
+    signUpNextForm.set("email", "madhava@example.org");
+    signUpNextForm.set("password", "strong-pass-123");
+    signUpNextForm.set("confirmPassword", "strong-pass-123");
+    signUpNextForm.set("next", "/rooms/vrindavan");
+    mockAuth.signUp.mockResolvedValueOnce({
+      data: { user: { id: "u1" }, session: { access_token: "tok" } },
+      error: null,
+    });
+    await expect(signUpWithPasswordAction({}, signUpNextForm)).rejects.toThrow(
+      "NEXT_REDIRECT:/onboarding?next=%2Frooms%2Fvrindavan"
+    );
+
     // 2. Auto-confirmed sign up redirects to onboarding
     mockAuth.signUp.mockResolvedValue({
       data: { user: { id: "u1" }, session: { access_token: "tok" } },
@@ -221,17 +306,50 @@ describe("Phase 3 auth validation, redirects, and protected routes", () => {
     const resetErr = await updatePasswordAction({}, resetForm);
     expect(resetErr.error).toContain("expired");
 
-    // 6. Existing account sign-up surfaces helpful guidance when identities is empty
+    // 6. Existing account sign-up surfaces non-revealing generic response (anti-enumeration)
     mockAuth.signUp.mockResolvedValue({
       data: { user: { id: "u1", identities: [] }, session: null },
       error: null,
     });
     const dupRes = await signUpWithPasswordAction({}, signUpForm);
-    expect(dupRes.error).toContain("already exists");
+    expect(dupRes.needsEmailVerification).toBe(true);
+    expect(dupRes.message).toContain("registration received");
+    expect(dupRes.error).toBeUndefined();
 
     // 7. Sign out redirects home
     mockAuth.signOut.mockResolvedValue({ error: null });
     await expect(signOutAction()).rejects.toThrow("NEXT_REDIRECT:/");
+  });
+
+  it("enforces rate limiting on server actions for repeated abusive requests", async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({
+      error: { message: "Invalid login credentials" },
+    });
+
+    const signInForm = new FormData();
+    signInForm.set("email", "brute-force@example.org");
+    signInForm.set("password", "bad-password-123");
+
+    // Consume up to the per-email limit (10 attempts)
+    for (let i = 0; i < 10; i++) {
+      const res = await signInWithPasswordAction({}, signInForm);
+      expect(res.error).toContain("Incorrect email or password");
+    }
+
+    // The 11th attempt is rate-limited at the application tier
+    const rateLimitedRes = await signInWithPasswordAction({}, signInForm);
+    expect(rateLimitedRes.error).toContain("Too many sign-in attempts");
+
+    // Password reset rate limiting (limit: 5 attempts per window)
+    mockAuth.resetPasswordForEmail.mockResolvedValue({ error: null });
+    const resetForm = new FormData();
+    resetForm.set("email", "spammer@example.org");
+    for (let i = 0; i < 5; i++) {
+      const res = await requestPasswordResetAction({}, resetForm);
+      expect(res.message).toContain("password reset link");
+    }
+    const resetLimited = await requestPasswordResetAction({}, resetForm);
+    expect(resetLimited.error).toContain("Too many password reset requests");
   });
 });
 

@@ -422,7 +422,7 @@ export function ConsistencyHeatmap({
           {/* Quick Year Summary Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="rounded-xl border border-sandalwood-border/60 bg-paper/60 p-3">
-              <span className="block text-[11px] font-medium text-ink-muted uppercase">
+              <span className="block text-xs font-medium text-ink-muted">
                 Active Days
               </span>
               <span className="mt-0.5 block text-lg font-bold text-ink tabular-nums">
@@ -432,7 +432,7 @@ export function ConsistencyHeatmap({
             </div>
 
             <div className="rounded-xl border border-sandalwood-border/60 bg-paper/60 p-3">
-              <span className="block text-[11px] font-medium text-ink-muted uppercase">
+              <span className="block text-xs font-medium text-ink-muted">
                 Rounds Offered
               </span>
               <span className="mt-0.5 block text-lg font-bold text-gold-ink tabular-nums">
@@ -442,7 +442,7 @@ export function ConsistencyHeatmap({
             </div>
 
             <div className="rounded-xl border border-sandalwood-border/60 bg-paper/60 p-3">
-              <span className="block text-[11px] font-medium text-ink-muted uppercase">
+              <span className="block text-xs font-medium text-ink-muted">
                 Targets Fulfilled
               </span>
               <span className="mt-0.5 block text-lg font-bold text-peacock-deep tabular-nums">
@@ -452,7 +452,7 @@ export function ConsistencyHeatmap({
             </div>
 
             <div className="rounded-xl border border-sandalwood-border/60 bg-paper/60 p-3">
-              <span className="block text-[11px] font-medium text-ink-muted uppercase">
+              <span className="block text-xs font-medium text-ink-muted">
                 Days Recorded
               </span>
               <span className="mt-0.5 block text-lg font-bold text-ink tabular-nums">
@@ -830,8 +830,8 @@ export function ConsistencyHeatmap({
                     {detail.dailySadhana.remaining_balance} /{" "}
                     <span className="text-peacock-deep">{detail.dailySadhana.extra_rounds}</span>
                   </dd>
-                  <span className="text-[10px] text-ink-muted">
-                    {detail.dailySadhana.remaining_balance === 0 ? "Target met!" : "Rounds left"}
+                  <span className="text-xs text-ink-muted">
+                    {detail.dailySadhana.remaining_balance === 0 ? "Target met!" : "Remaining today"}
                   </span>
                 </div>
               </dl>

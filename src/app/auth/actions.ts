@@ -11,6 +11,10 @@ import {
   signInSchema,
   signUpSchema,
 } from "@/lib/auth/validation";
+import {
+  consumeRateLimit,
+  extractClientIpFromHeaders,
+} from "@/lib/security/rate-limit";
 
 export interface AuthActionState {
   error?: string;
@@ -37,6 +41,16 @@ function formatFriendlyAuthError(rawMessage: string): string {
   }
   if (lower.includes("rate limit") || lower.includes("too many requests")) {
     return "Too many email requests in a short period. Please wait a few minutes and try again.";
+  }
+  if (
+    lower.includes("fetch failed") ||
+    lower.includes("failed to fetch") ||
+    lower.includes("network") ||
+    lower.includes("econnrefused") ||
+    lower.includes("enotfound") ||
+    lower.includes("timeout")
+  ) {
+    return "Unable to connect to the authentication service. Please check your internet connection or verify the server status.";
   }
   return rawMessage;
 }
@@ -105,17 +119,54 @@ export async function signInWithPasswordAction(
     };
   }
 
+  const headerStore = await headers();
+  const clientIp = extractClientIpFromHeaders(headerStore);
+
+  const ipRate = consumeRateLimit({
+    bucket: "auth_signin_ip",
+    identifier: clientIp,
+    limit: 30,
+    windowMs: 5 * 60 * 1000,
+  });
+  if (!ipRate.allowed) {
+    return {
+      error: "Too many sign-in attempts from this network. Please wait a few minutes before trying again.",
+    };
+  }
+
+  const emailRate = consumeRateLimit({
+    bucket: "auth_signin_email",
+    identifier: parsed.data.email,
+    limit: 10,
+    windowMs: 5 * 60 * 1000,
+  });
+  if (!emailRate.allowed) {
+    return {
+      error: "Too many sign-in attempts for this account. Please wait a few minutes before trying again.",
+    };
+  }
+
   const nextPath = sanitizeRedirectPath(
     formData.get("next")?.toString(),
     "/sadhana"
   );
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
-    password: parsed.data.password,
-  });
+  let supabase: Awaited<ReturnType<typeof createClient>>;
+  let signInResult: Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>;
+  try {
+    supabase = await createClient();
+    signInResult = await supabase.auth.signInWithPassword({
+      email: parsed.data.email,
+      password: parsed.data.password,
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return {
+      error: formatFriendlyAuthError(msg),
+    };
+  }
 
+  const { error } = signInResult;
   if (error) {
     const lower = error.message.toLowerCase();
     return {
@@ -146,7 +197,7 @@ export async function signInWithPasswordAction(
   }
 
   safeRevalidateRootLayout();
-  redirect(nextPath);
+  redirect(sanitizeRedirectPath(nextPath, "/sadhana"));
 }
 
 export async function signUpWithPasswordAction(
@@ -157,6 +208,7 @@ export async function signUpWithPasswordAction(
     displayName: formData.get("displayName"),
     email: formData.get("email"),
     password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword") || undefined,
   });
 
   if (!parsed.success) {
@@ -167,31 +219,78 @@ export async function signUpWithPasswordAction(
     };
   }
 
+  const headerStore = await headers();
+  const clientIp = extractClientIpFromHeaders(headerStore);
+
+  const ipRate = consumeRateLimit({
+    bucket: "auth_signup_ip",
+    identifier: clientIp,
+    limit: 15,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!ipRate.allowed) {
+    return {
+      error: "Too many registration attempts from this network. Please wait a few minutes before trying again.",
+    };
+  }
+
+  const emailRate = consumeRateLimit({
+    bucket: "auth_signup_email",
+    identifier: parsed.data.email,
+    limit: 5,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!emailRate.allowed) {
+    return {
+      error: "Too many registration attempts for this email. Please wait a few minutes before trying again.",
+    };
+  }
+
+  const rawNext = formData.get("next")?.toString();
+  const nextTarget = sanitizeRedirectPath(rawNext, "/onboarding");
+  const onboardingDestination =
+    nextTarget === "/onboarding" || nextTarget.startsWith("/onboarding?")
+      ? nextTarget
+      : `/onboarding?next=${encodeURIComponent(nextTarget)}`;
+
   const origin = await getRequestOrigin();
-  const supabase = await createClient();
   const selectedLang = formData.get("language")?.toString() || "en";
 
-  const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
-    password: parsed.data.password,
-    options: {
-      data: {
-        full_name: parsed.data.displayName,
-        preferred_language: selectedLang,
+  let supabase: Awaited<ReturnType<typeof createClient>>;
+  let signUpResult: Awaited<ReturnType<typeof supabase.auth.signUp>>;
+  try {
+    supabase = await createClient();
+    signUpResult = await supabase.auth.signUp({
+      email: parsed.data.email,
+      password: parsed.data.password,
+      options: {
+        data: {
+          full_name: parsed.data.displayName,
+          preferred_language: selectedLang,
+        },
+        emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(onboardingDestination)}`,
       },
-      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent("/onboarding")}`,
-    },
-  });
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return {
+      error: formatFriendlyAuthError(msg),
+    };
+  }
 
+  const { data, error } = signUpResult;
   if (error) {
     return { error: formatFriendlyAuthError(error.message) };
   }
 
-  // Supabase returns an empty identities array without an error when anti-enumeration is active
+  // Anti-enumeration: When user already exists and anti-enumeration is active, Supabase returns identities: []
+  // Return non-revealing success message to prevent account discovery
   if (Array.isArray(data.user?.identities) && data.user.identities.length === 0) {
+    console.info("[auth] Registration received for existing identity; dispatching generic verification response");
     return {
-      error:
-        "An account with this email already exists. Switch to Sign in, or use Reset if you forgot your password.",
+      message:
+        "Account registration received. Please check your email for confirmation instructions, or sign in if you already have an account.",
+      needsEmailVerification: true,
       pendingEmail: parsed.data.email,
     };
   }
@@ -209,7 +308,7 @@ export async function signUpWithPasswordAction(
       }
     }
     safeRevalidateRootLayout();
-    redirect("/onboarding");
+    redirect(sanitizeRedirectPath(onboardingDestination, "/onboarding"));
   }
 
   return {
@@ -234,17 +333,47 @@ export async function resendVerificationAction(
     };
   }
 
-  const origin = await getRequestOrigin();
-  const supabase = await createClient();
+  const headerStore = await headers();
+  const clientIp = extractClientIpFromHeaders(headerStore);
 
-  const { error } = await supabase.auth.resend({
-    type: "signup",
-    email: parsed.data.email,
-    options: {
-      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent("/onboarding")}`,
-    },
+  const rate = consumeRateLimit({
+    bucket: "auth_resend_email",
+    identifier: `${clientIp}:${parsed.data.email}`,
+    limit: 5,
+    windowMs: 5 * 60 * 1000,
   });
+  if (!rate.allowed) {
+    return {
+      error: "Too many verification requests for this email. Please wait a few minutes before trying again.",
+    };
+  }
 
+  const rawNext = formData.get("next")?.toString();
+  const nextTarget = sanitizeRedirectPath(rawNext, "/onboarding");
+  const onboardingDestination =
+    nextTarget === "/onboarding" || nextTarget.startsWith("/onboarding?")
+      ? nextTarget
+      : `/onboarding?next=${encodeURIComponent(nextTarget)}`;
+
+  const origin = await getRequestOrigin();
+  let resendResult: Awaited<ReturnType<Awaited<ReturnType<typeof createClient>>["auth"]["resend"]>>;
+  try {
+    const supabase = await createClient();
+    resendResult = await supabase.auth.resend({
+      type: "signup",
+      email: parsed.data.email,
+      options: {
+        emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(onboardingDestination)}`,
+      },
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return {
+      error: formatFriendlyAuthError(msg),
+    };
+  }
+
+  const { error } = resendResult;
   if (error) {
     return { error: formatFriendlyAuthError(error.message) };
   }
@@ -270,16 +399,39 @@ export async function requestPasswordResetAction(
     };
   }
 
+  const headerStore = await headers();
+  const clientIp = extractClientIpFromHeaders(headerStore);
+
+  const rate = consumeRateLimit({
+    bucket: "auth_reset_email",
+    identifier: `${clientIp}:${parsed.data.email}`,
+    limit: 5,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!rate.allowed) {
+    return {
+      error: "Too many password reset requests for this email. Please wait a few minutes before trying again.",
+    };
+  }
+
   const origin = await getRequestOrigin();
-  const supabase = await createClient();
+  let resetResult: Awaited<ReturnType<Awaited<ReturnType<typeof createClient>>["auth"]["resetPasswordForEmail"]>>;
+  try {
+    const supabase = await createClient();
+    resetResult = await supabase.auth.resetPasswordForEmail(
+      parsed.data.email,
+      {
+        redirectTo: `${origin}/auth/callback?next=${encodeURIComponent("/auth/reset-password")}`,
+      }
+    );
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return {
+      error: formatFriendlyAuthError(msg),
+    };
+  }
 
-  const { error } = await supabase.auth.resetPasswordForEmail(
-    parsed.data.email,
-    {
-      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent("/auth/reset-password")}`,
-    }
-  );
-
+  const { error } = resetResult;
   if (error) {
     return { error: formatFriendlyAuthError(error.message) };
   }
@@ -305,11 +457,20 @@ export async function updatePasswordAction(
     };
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  let supabase: Awaited<ReturnType<typeof createClient>>;
+  let user: any;
+  let authError: any;
+  try {
+    supabase = await createClient();
+    const userRes = await supabase.auth.getUser();
+    user = userRes.data.user;
+    authError = userRes.error;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return {
+      error: formatFriendlyAuthError(msg),
+    };
+  }
 
   if (authError || !user) {
     return {
@@ -318,16 +479,25 @@ export async function updatePasswordAction(
     };
   }
 
-  const { error } = await supabase.auth.updateUser({
-    password: parsed.data.password,
-  });
+  let updateResult: Awaited<ReturnType<typeof supabase.auth.updateUser>>;
+  try {
+    updateResult = await supabase.auth.updateUser({
+      password: parsed.data.password,
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return {
+      error: formatFriendlyAuthError(msg),
+    };
+  }
 
+  const { error } = updateResult;
   if (error) {
     return { error: formatFriendlyAuthError(error.message) };
   }
 
   safeRevalidateRootLayout();
-  redirect("/sadhana");
+  redirect(sanitizeRedirectPath("/sadhana", "/sadhana"));
 }
 
 export async function signOutAction() {

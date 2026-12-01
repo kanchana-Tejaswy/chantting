@@ -40,15 +40,41 @@ function pruneExpired(now: number) {
   }
 }
 
-export function extractClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
+const IP_V4_REGEX = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
+const IP_V6_REGEX = /^(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}$|^::1$|^([0-9a-fA-F]{1,4}:)+[0-9a-fA-F]{1,4}$/;
+
+function isValidIp(ip: string): boolean {
+  return IP_V4_REGEX.test(ip) || IP_V6_REGEX.test(ip);
+}
+
+export function extractClientIpFromHeaders(headers: Headers): string {
+  // 1. Prefer trusted platform-managed proxy headers
+  const cfIp = headers.get("cf-connecting-ip")?.trim();
+  if (cfIp && isValidIp(cfIp)) return cfIp;
+
+  const vercelIp = headers.get("x-vercel-ip")?.trim();
+  if (vercelIp && isValidIp(vercelIp)) return vercelIp;
+
+  const realIp = headers.get("x-real-ip")?.trim();
+  if (realIp && isValidIp(realIp)) return realIp;
+
+  // 2. Scan X-Forwarded-For right-to-left (nearest upstream proxy appended first)
+  const forwarded = headers.get("x-forwarded-for");
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+    const parts = forwarded.split(",").map((p) => p.trim()).filter(Boolean);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const part = parts[i]!;
+      if (isValidIp(part)) {
+        return part;
+      }
+    }
   }
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
+
   return "anonymous-client";
+}
+
+export function extractClientIp(request: Request): string {
+  return extractClientIpFromHeaders(request.headers);
 }
 
 export function consumeRateLimit({

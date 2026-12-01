@@ -41,6 +41,9 @@ export async function POST(request: Request) {
       visibility: parsed.data.visibility,
       owner_id: user.id,
       default_daily_goal: parsed.data.defaultDailyGoal ?? null,
+      topic: parsed.data.topic ?? "krishna_consciousness",
+      category: parsed.data.category ?? "general",
+      language: parsed.data.language ?? "en",
     })
     .select("id, slug, name, visibility")
     .single();

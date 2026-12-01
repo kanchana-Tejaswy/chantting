@@ -1,6 +1,7 @@
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { LandingHero } from "@/components/landing/landing-hero";
 import { LandingIntro } from "@/components/landing/landing-intro";
+import { LandingProblem } from "@/components/landing/landing-problem";
 import { LandingExperience } from "@/components/landing/landing-experience";
 import { LandingJourney } from "@/components/landing/landing-journey";
 import { LandingPrivacy } from "@/components/landing/landing-privacy";
@@ -18,6 +19,9 @@ export default function HomePage() {
 
       {/* Sacred Introduction & Purpose */}
       <LandingIntro />
+
+      {/* What Problems We Solve (The Devotional Dilemma & Solutions) */}
+      <LandingProblem />
 
       {/* The Four Core Product Spaces: Dṛṣṭi, Japa, Lakshya, Satsang */}
       <LandingExperience />

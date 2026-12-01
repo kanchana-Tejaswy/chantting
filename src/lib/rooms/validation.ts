@@ -34,6 +34,9 @@ export const createRoomSchema = z.object({
   defaultDailyGoal: z
     .union([z.null(), z.coerce.number().int().min(1).max(192)])
     .optional(),
+  topic: z.string().trim().max(80).optional(),
+  category: z.string().trim().max(80).optional(),
+  language: z.string().trim().max(20).optional(),
 });
 
 export const updateRoomSchema = z.object({

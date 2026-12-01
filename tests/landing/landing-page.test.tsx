@@ -15,6 +15,7 @@ describe("SMARAN — Premium Landing Page Implementation", () => {
     // 1. Navigation
     expect(html).toContain("SMARAN");
     expect(html).toContain("स्मरण");
+    expect(html).toContain('href="#problem"');
     expect(html).toContain('href="#experience"');
     expect(html).toContain('href="#journey"');
     expect(html).toContain('href="#about"');
@@ -41,6 +42,14 @@ describe("SMARAN — Premium Landing Page Implementation", () => {
     expect(html).toContain("Chanting the holy names of Lord Krishna");
     expect(html).toContain("Nitya Sādhana");
     expect(html).toContain("Pavitra Sankalpa");
+
+    // 3.5 What We Solve Section
+    expect(html).toContain("The Devotional Dilemma: Why SMARAN Exists");
+    expect(html).toContain("What We Solve");
+    expect(html).toContain("From Missed-Day Guilt to Peaceful Return");
+    expect(html).toContain("A Sacred Refuge Free from Distractions");
+    expect(html).toContain("Every Single Holy Name Preserved");
+    expect(html).toContain("Devotion Is an Offering, Not a Competition");
 
     // 4. Experience SMARAN (4 core areas)
     expect(html).toContain("Experience SMARAN");

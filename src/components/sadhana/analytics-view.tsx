@@ -639,11 +639,11 @@ export function AnalyticsView({
               </span>
             </div>
             <div>
-              <span className="text-[10px] text-ink-muted uppercase block">Change</span>
+              <span className="text-xs text-ink-muted block font-medium">Change</span>
               <span
                 className={cn(
                   "font-serif text-lg font-bold tabular-nums",
-                  dailyReflection.roundsDiffFromYesterday >= 0 ? "text-peacock-deep" : "text-kumkum"
+                  dailyReflection.roundsDiffFromYesterday >= 0 ? "text-peacock-deep" : "text-ink-muted"
                 )}
               >
                 {dailyReflection.roundsDiffFromYesterday >= 0 ? `+${dailyReflection.roundsDiffFromYesterday}` : dailyReflection.roundsDiffFromYesterday}r
@@ -654,15 +654,15 @@ export function AnalyticsView({
       </section>
 
       {/* =========================================================================
-          SECTION A — PERSONAL OVERVIEW
+          PERSONAL OVERVIEW
           Lifetime rounds, total names chanted, today's progress, target, streak, active Sankalpa
          ========================================================================= */}
       <section aria-labelledby="section-overview-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sandalwood-border/40 pb-2">
           <div className="flex items-center gap-2">
-            <Badge variant="gold" className="text-xs">
+            <Badge variant="gold" className="text-xs font-medium">
               <LotusEmblem size={12} className="text-[#8C6F2D]" />
-              <span>Section A</span>
+              <span>Overview</span>
             </Badge>
             <h2
               id="section-overview-heading"
@@ -814,15 +814,15 @@ export function AnalyticsView({
       <ManuscriptDivider />
 
       {/* =========================================================================
-          SECTION B — CHANTING CONSISTENCY
+          CHANTING CONSISTENCY
           Interactive yearly activity heatmap, legend, and single-date inspection
          ========================================================================= */}
       <section aria-labelledby="section-consistency-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sandalwood-border/40 pb-2">
           <div className="flex items-center gap-2">
-            <Badge variant="gold" className="text-xs">
+            <Badge variant="gold" className="text-xs font-medium">
               <LotusEmblem size={12} className="text-[#8C6F2D]" />
-              <span>Section B</span>
+              <span>Consistency</span>
             </Badge>
             <h2
               id="section-consistency-heading"
@@ -855,16 +855,16 @@ export function AnalyticsView({
       <ManuscriptDivider />
 
       {/* =========================================================================
-          SECTION C — CHANTING TRENDS & TIME RANGE ANALYSIS
+          CHANTING TRENDS & TIME RANGE ANALYSIS
           Daily trend, weekly summaries, monthly progress, period comparisons (WoW, MoM, YoY)
          ========================================================================= */}
       <section aria-labelledby="section-trends-heading" className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-sandalwood-border/40 pb-3">
           <div>
             <div className="flex items-center gap-2">
-              <Badge variant="gold" className="text-xs">
+              <Badge variant="gold" className="text-xs font-medium">
                 <LotusEmblem size={12} className="text-[#8C6F2D]" />
-                <span>Section C</span>
+                <span>Trends</span>
               </Badge>
               <h2
                 id="section-trends-heading"
@@ -1434,15 +1434,15 @@ export function AnalyticsView({
       <ManuscriptDivider />
 
       {/* =========================================================================
-          SECTION D — PERSONAL INSIGHTS & CHANTING TIME PATTERNS
+          PERSONAL INSIGHTS & CHANTING TIME PATTERNS
           Authentic data-driven observations + Prahara time-of-day distribution
          ========================================================================= */}
       <section aria-labelledby="section-insights-heading" className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sandalwood-border/40 pb-2">
           <div className="flex items-center gap-2">
-            <Badge variant="gold" className="text-xs">
+            <Badge variant="gold" className="text-xs font-medium">
               <LotusEmblem size={12} className="text-[#8C6F2D]" />
-              <span>Section D</span>
+              <span>Insights</span>
             </Badge>
             <h2
               id="section-insights-heading"
@@ -1578,16 +1578,16 @@ export function AnalyticsView({
       <ManuscriptDivider />
 
       {/* =========================================================================
-          SECTION E — SANKALPA ANALYSIS & LIFETIME DEVOTIONAL JOURNEY
+          SANKALPA ANALYSIS & LIFETIME DEVOTIONAL JOURNEY
           Active vow progress, pace projection, lifetime rounds, names, and milestones
          ========================================================================= */}
       <section aria-labelledby="section-journey-heading" className="space-y-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-sandalwood-border/40 pb-2">
           <div>
             <div className="flex items-center gap-2">
-              <Badge variant="gold" className="text-xs">
+              <Badge variant="gold" className="text-xs font-medium">
                 <LotusEmblem size={12} className="text-[#8C6F2D]" />
-                <span>Section E</span>
+                <span>Vow Progress</span>
               </Badge>
               <h2
                 id="section-journey-heading"

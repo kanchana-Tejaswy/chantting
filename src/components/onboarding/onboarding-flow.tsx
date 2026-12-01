@@ -189,8 +189,13 @@ export function OnboardingFlow({
       <Card surface="elevated">
         <CardHeader>
           <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-[10px] bg-krishna-midnight text-gold-antique">
-              <LotusEmblem size={20} />
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-krishna-midnight text-gold-antique overflow-hidden border border-gold-antique/30">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/branding/smaran-main-logo.jpg"
+                alt="SMARAN Logo"
+                className="size-full object-cover rounded-[9px]"
+              />
             </span>
             <div>
               <CardTitle className="font-display text-3xl">

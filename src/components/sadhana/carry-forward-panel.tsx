@@ -285,7 +285,7 @@ export function CarryForwardPanel({
                 strokeWidth={1.75}
                 aria-hidden={true}
               />
-              <span>Carry-Forward Engine &amp; Ledger</span>
+              <span>Daily Rollover &amp; Carry-Forward Ledger</span>
             </CardTitle>
             <CardDescription className="text-sm">
               Saved preference:{" "}
@@ -300,10 +300,13 @@ export function CarryForwardPanel({
                 {todayPolicyApplied.replace("_", " ")}
               </strong>
             </CardDescription>
-            <div className="mt-2 flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-sandalwood-border/70 bg-linen/80 px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
-                <span className="font-semibold text-ink">Formula:</span>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sandalwood-border/70 bg-linen/80 px-2.5 py-0.5 text-xs font-medium text-ink-muted">
+                <span className="font-semibold text-ink">Commitment:</span>
                 <span>Base Target + Carried Balance = Effective Target</span>
+              </span>
+              <span className="text-xs text-ink-muted/80">
+                · Discipline is built on peaceful return, never guilt.
               </span>
             </div>
           </div>

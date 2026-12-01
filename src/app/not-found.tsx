@@ -10,8 +10,13 @@ export default function NotFound() {
       <div className="mx-auto max-w-2xl px-5 py-16 sm:py-24">
         <Card surface="parchment" className="text-center shadow-sacred-md">
           <CardHeader className="flex flex-col items-center">
-            <div className="flex size-14 items-center justify-center rounded-full bg-gold-wash text-gold-antique shadow-sacred-xs">
-              <LotusEmblem size={28} />
+            <div className="flex size-14 items-center justify-center rounded-2xl bg-krishna-midnight/90 text-gold-antique shadow-sacred-sm overflow-hidden border border-gold-antique/30">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/branding/smaran-main-logo.jpg"
+                alt="SMARAN Logo"
+                className="size-full object-cover rounded-[14px]"
+              />
             </div>
             <span className="mt-3 font-devanagari text-sm font-semibold text-peacock-deep">
               मार्ग संशय · Route Unfound

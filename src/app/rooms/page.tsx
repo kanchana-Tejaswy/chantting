@@ -1,13 +1,13 @@
 import { AppShell } from "@/components/layout/app-shell";
-import { RoomsDirectory } from "@/components/rooms/rooms-directory";
+import { SatsangHomeView } from "@/components/satsang/satsang-home-view";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { loadRoomsDirectory } from "@/lib/rooms/queries";
+import { loadSatsangHomeData } from "@/lib/satsang/queries";
 
 export const dynamic = "force-dynamic";
 
 export default async function RoomsPage() {
-  const result = await loadRoomsDirectory();
+  const result = await loadSatsangHomeData();
 
   if (result.status === "schema_not_ready") {
     return (
@@ -37,7 +37,7 @@ export default async function RoomsPage() {
         <div className="mx-auto max-w-2xl px-5 py-12">
           <Card surface="parchment">
             <CardHeader>
-              <CardTitle>Could not load chanting rooms</CardTitle>
+              <CardTitle>Could not load Satsang community</CardTitle>
             </CardHeader>
             <CardContent className="text-sm text-kumkum">
               {result.message}
@@ -61,10 +61,15 @@ export default async function RoomsPage() {
           : null
       }
     >
-      <RoomsDirectory
+      <SatsangHomeView
         user={result.user}
         myRooms={result.myRooms}
         publicRooms={result.publicRooms}
+        featuredRooms={result.featuredRooms}
+        recentDiscussions={result.recentDiscussions}
+        upcomingEvents={result.upcomingEvents}
+        groupJapaSessions={result.groupJapaSessions}
+        recentResources={result.recentResources}
       />
     </AppShell>
   );

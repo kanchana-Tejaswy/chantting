@@ -14,8 +14,13 @@ export function AuthHeroStory() {
       className="space-y-5 text-left"
     >
       <div className="inline-flex items-center gap-3 rounded-full border border-[#E5BF73]/30 bg-[#22170F]/60 px-3.5 py-1.5 backdrop-blur-sm">
-        <span className="flex size-6 items-center justify-center rounded-full bg-[#E5BF73]/18 text-[#E5BF73]">
-          <LotusEmblem size={14} />
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#E5BF73]/18 text-[#E5BF73] overflow-hidden border border-[#E5BF73]/40">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/branding/smaran-main-logo.jpg"
+            alt="SMARAN Logo"
+            className="size-full object-cover rounded-full"
+          />
         </span>
         <span className="text-xs font-semibold tracking-[0.16em] uppercase text-[#FBF7EE]">
           SMARAN
@@ -33,7 +38,7 @@ export function AuthHeroStory() {
         <p className="max-w-lg text-base leading-relaxed text-[#F2E8D5]/92 sm:text-lg">
           {t("auth.heroSub", "A space for chanting, sadhana and devotion.")}
         </p>
-        <p className="max-w-md text-sm leading-relaxed text-[#DECDB1]/82">
+        <p className="hidden max-w-md text-sm leading-relaxed text-[#DECDB1]/82 sm:block">
           {t(
             "auth.heroDescription",
             "Continue your personal Japa rounds, maintain your daily target carry-forward, and deepen your devotional discipline in quiet peace."

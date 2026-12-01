@@ -2,7 +2,7 @@
 // Operational Reliability & Privacy Architecture
 // STRICT SAFEGUARD: Never caches private user chanting records, auth tokens, or API requests.
 
-const CACHE_NAME = 'smaran-static-v2';
+const CACHE_NAME = 'smaran-static-v3';
 
 const STATIC_PRECACHE_URLS = [
   '/',
@@ -10,11 +10,13 @@ const STATIC_PRECACHE_URLS = [
   '/favicon.ico',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  '/branding/smaran-main-logo.jpg',
   '/media/nav-drsti.jpg',
   '/media/nav-gita.jpg',
   '/media/nav-japa.jpg',
   '/media/nav-lakshya.jpg',
   '/media/nav-satsang.jpg',
+  '/media/nav-calendar.jpg',
   '/media/vrindavan-login-bg.jpg',
 ];
 

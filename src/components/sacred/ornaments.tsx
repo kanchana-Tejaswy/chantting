@@ -2,6 +2,34 @@ import * as React from "react";
 import { cn } from "@/lib/cn";
 
 /**
+ * Official SMARAN Golden Lotus & Mayur Pankh Logo.
+ * Displays the sacred emblem of the lotus, peacock feather, and japa mala.
+ */
+export function SmaranLogo({
+  size = 24,
+  className,
+  alt = "SMARAN Sacred Logo",
+}: {
+  size?: number;
+  className?: string;
+  alt?: string;
+}) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/branding/smaran-main-logo.jpg"
+      alt={alt}
+      width={size}
+      height={size}
+      className={cn("shrink-0 object-cover rounded-md select-none", className)}
+      style={{ width: size, height: size }}
+      loading="eager"
+      decoding="async"
+    />
+  );
+}
+
+/**
  * Refined 8-petal lotus emblem inspired by Pahari manuscript marginalia.
  * Uses currentColor so it adapts seamlessly across Sanctum and Ivory surfaces.
  */

@@ -91,6 +91,7 @@ export function LanguageSelector({
       <button
         ref={triggerRef}
         type="button"
+        suppressHydrationWarning
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-label={`Select language (current: ${langDef.name})`}

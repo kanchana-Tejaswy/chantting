@@ -24,6 +24,7 @@ import {
   Sparkles,
   Timer,
   TimerOff,
+  Trash2,
   Undo2,
   WifiOff,
   X,
@@ -601,12 +602,12 @@ export function ChantingWorkspace({ initialData }: ChantingWorkspaceProps) {
           setStatusMessage(
             attributionDate === "yesterday"
               ? `Completed round recorded for Yesterday (${formatShortDate(yesterdayDateStr)}).`
-              : "Completed round recorded."
+              : "Sacred round completed with love and focus."
           );
           setAnnouncement(
             attributionDate === "yesterday"
               ? `Round completed for Yesterday (${formatShortDate(yesterdayDateStr)})`
-              : "Round completed and saved"
+              : "Sacred round completed with love and focus"
           );
         } catch (err) {
           // Preserve submission in offline queue if network failed transiently
@@ -1079,15 +1080,15 @@ export function ChantingWorkspace({ initialData }: ChantingWorkspaceProps) {
           setActiveSession(null);
           setBeadCount(0);
           writeDraftBeadState(initialData.userId, null);
-          setStatusMessage("Session finished and saved to today's history.");
+          setStatusMessage("Session completed peacefully and saved to your sacred journal.");
           setSessionForNote(updated);
           setIsNotesModalOpen(true);
         } else {
           setActiveSession(updated);
           setStatusMessage(
             nextStatus === "paused"
-              ? "Session paused. Your bead progress is preserved."
-              : "Session resumed."
+              ? "Practice is quietly paused. Your progress is preserved."
+              : "Welcome back. Continuing your sacred practice."
           );
         }
         router.refresh();
@@ -1113,11 +1114,50 @@ export function ChantingWorkspace({ initialData }: ChantingWorkspaceProps) {
       const created = await ensureActiveSession(targetMethod);
       if (created) {
         setStatusMessage(
-          `Started a new ${targetMethod === "japa_mala" ? "Digital Japa Mala" : "Manual"} session.`
+          `Started your sacred ${targetMethod === "japa_mala" ? "Digital Japa Mala" : "Manual"} practice. Breathe and focus.`
         );
       }
     },
     [activeSession, ensureActiveSession, handleSessionStatus, initialData.userId]
+  );
+
+  const handleDeleteSession = React.useCallback(
+    async () => {
+      if (!activeSession) return;
+      setIsSessionBusy(true);
+      setErrorMessage(null);
+      try {
+        const res = await fetch(
+          `/api/chant/sessions?sessionId=${encodeURIComponent(activeSession.id)}`,
+          {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+          }
+        );
+        const json = (await res.json()) as { error?: string; deleted?: boolean };
+        if (!res.ok || json.error) {
+          throw new Error(json.error ?? "Could not delete session.");
+        }
+
+        const deletedId = activeSession.id;
+        setTodaySessions((prev) => prev.filter((s) => s.id !== deletedId));
+        setActiveSession(null);
+        setElapsedSeconds(0);
+        writeDraftBeadState(initialData.userId, null);
+        setStatusMessage(
+          "Session timer deleted. Your completed chanting records remain safely preserved."
+        );
+        setAnnouncement("Session timer deleted");
+        router.refresh();
+      } catch (err) {
+        setErrorMessage(
+          err instanceof Error ? err.message : "Failed to delete session."
+        );
+      } finally {
+        setIsSessionBusy(false);
+      }
+    },
+    [activeSession, initialData.userId, router]
   );
 
   const handleSelectMantra = React.useCallback(
@@ -1260,6 +1300,7 @@ export function ChantingWorkspace({ initialData }: ChantingWorkspaceProps) {
             isSessionBusy={isSessionBusy}
             onSessionStatusChange={(status) => void handleSessionStatus(status)}
             onStartNewSession={() => void handleStartNewSession(method)}
+            onDeleteSession={() => void handleDeleteSession()}
           />
 
           {/* Pace Guidance */}
@@ -1341,16 +1382,39 @@ export function ChantingWorkspace({ initialData }: ChantingWorkspaceProps) {
             </Button>
           )}
           {isTimerEnabled && activeSession && (
-            <Badge
-              variant="neutral"
-              className="tabular-nums flex items-center gap-1.5 border-sandalwood-border/70 bg-paper/90 text-ink shadow-2xs font-medium"
-            >
-              <Clock className="size-3 text-gold-antique" aria-hidden={true} />
-              <span>Duration {formatDuration(elapsedSeconds)}</span>
-              {activeSession.status === "paused" && (
-                <span className="text-[10px] text-gold-ink font-semibold ml-0.5">(Paused)</span>
-              )}
-            </Badge>
+            <div className="flex items-center gap-1.5">
+              <Badge
+                variant="neutral"
+                className="tabular-nums flex items-center gap-1.5 border-sandalwood-border/70 bg-paper/90 text-ink shadow-2xs font-medium"
+              >
+                <Clock className="size-3 text-gold-antique" aria-hidden={true} />
+                <span>Duration {formatDuration(elapsedSeconds)}</span>
+                {activeSession.status === "paused" && (
+                  <span className="text-[10px] text-gold-ink font-semibold ml-0.5">(Paused)</span>
+                )}
+              </Badge>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={isSessionBusy}
+                    title="Delete session timer"
+                    aria-label="Delete current session timer"
+                    className="size-7 p-0 rounded-lg text-ink-muted hover:text-terracotta hover:bg-terracotta/10 transition-colors"
+                  >
+                    <Trash2 className="size-3.5" aria-hidden={true} />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent
+                  title="Delete current chanting session?"
+                  description="This deletes the session timer and duration record. All completed rounds and holy names you have chanted remain 100% saved in your daily offerings."
+                  confirmLabel="Delete session"
+                  destructive
+                  onConfirm={() => void handleDeleteSession()}
+                />
+              </AlertDialog>
+            </div>
           )}
         </div>
       </div>
@@ -1685,7 +1749,7 @@ export function ChantingWorkspace({ initialData }: ChantingWorkspaceProps) {
                       <p className="font-serif text-sm sm:text-base font-bold tabular-nums">
                         {step.target}
                       </p>
-                      <p className="text-[10px] font-semibold uppercase tracking-wider">{step.label}</p>
+                      <p className="text-xs font-medium text-ink-muted">{step.label}</p>
                     </div>
                   );
                 })}
@@ -1713,7 +1777,7 @@ export function ChantingWorkspace({ initialData }: ChantingWorkspaceProps) {
                 size="lg"
                 disabled={isPaused || isSubmittingRound}
                 onClick={() => void handleAdvanceBead()}
-                className="min-w-48 rounded-2xl px-8 py-3.5 text-sm font-bold shadow-xs active:scale-[0.96]"
+                className="min-w-48 min-h-[48px] rounded-2xl px-8 py-3.5 text-sm font-bold shadow-xs active:scale-[0.96]"
               >
                 <Plus className="size-4 mr-1.5" strokeWidth={2.2} aria-hidden={true} />
                 <span>Next bead ({Math.min(beadCount + 1, BEADS_PER_ROUND)})</span>
@@ -1724,7 +1788,7 @@ export function ChantingWorkspace({ initialData }: ChantingWorkspaceProps) {
                 size="lg"
                 disabled={beadCount === 0 || isPaused}
                 onClick={() => void handleUndoBead()}
-                className="rounded-2xl border border-sandalwood-border/80 bg-paper hover:bg-linen/70 px-5 py-3.5 text-sm font-semibold shadow-2xs active:scale-[0.97]"
+                className="min-h-[48px] rounded-2xl border border-sandalwood-border/80 bg-paper hover:bg-linen/70 px-5 py-3.5 text-sm font-semibold shadow-2xs active:scale-[0.97]"
               >
                 <RotateCcw className="size-4 mr-1.5" strokeWidth={1.75} aria-hidden={true} />
                 <span>Undo bead</span>
@@ -1764,7 +1828,7 @@ export function ChantingWorkspace({ initialData }: ChantingWorkspaceProps) {
                       size="md"
                       loading={isSessionBusy}
                       onClick={() => void handleSessionStatus("active")}
-                      className="rounded-xl px-4 py-2 text-xs font-bold"
+                      className="min-h-[44px] rounded-xl px-4 py-2 text-xs font-bold"
                     >
                       <Play className="size-3.5 mr-1.5 fill-current" strokeWidth={1.75} aria-hidden={true} />
                       <span>Resume session</span>
@@ -1775,7 +1839,7 @@ export function ChantingWorkspace({ initialData }: ChantingWorkspaceProps) {
                       size="md"
                       loading={isSessionBusy}
                       onClick={() => void handleSessionStatus("paused")}
-                      className="rounded-xl border border-sandalwood-border/80 bg-paper px-4 py-2 text-xs font-semibold text-ink hover:border-gold-border"
+                      className="min-h-[44px] rounded-xl border border-sandalwood-border/80 bg-paper px-4 py-2 text-xs font-semibold text-ink hover:border-gold-border"
                     >
                       <Pause className="size-3.5 mr-1.5" strokeWidth={1.75} aria-hidden={true} />
                       <span>Pause session</span>
@@ -1787,7 +1851,7 @@ export function ChantingWorkspace({ initialData }: ChantingWorkspaceProps) {
                     size="md"
                     loading={isSessionBusy}
                     onClick={() => void handleSessionStatus("completed")}
-                    className="rounded-xl border border-sandalwood-border/80 bg-paper px-4 py-2 text-xs font-medium text-ink-muted hover:text-ink hover:border-sandalwood-strong"
+                    className="min-h-[44px] rounded-xl border border-sandalwood-border/80 bg-paper px-4 py-2 text-xs font-medium text-ink-muted hover:text-ink hover:border-sandalwood-strong"
                   >
                     <span>Finish session</span>
                   </Button>
@@ -1797,11 +1861,32 @@ export function ChantingWorkspace({ initialData }: ChantingWorkspaceProps) {
                     size="md"
                     disabled={isSessionBusy}
                     onClick={() => void handleStartNewSession(method)}
-                    className="rounded-xl px-3 py-2 text-xs text-ink-muted hover:text-ink"
+                    className="min-h-[44px] rounded-xl px-3 py-2 text-xs text-ink-muted hover:text-ink"
                   >
                     <Plus className="size-3.5 mr-1" strokeWidth={1.75} aria-hidden={true} />
                     <span>New session</span>
                   </Button>
+
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="md"
+                        disabled={isSessionBusy}
+                        className="min-h-[44px] rounded-xl px-3 py-2 text-xs text-terracotta hover:text-terracotta hover:bg-terracotta/10 transition-colors"
+                      >
+                        <Trash2 className="size-3.5 mr-1 text-terracotta" strokeWidth={1.75} aria-hidden={true} />
+                        <span>Delete session</span>
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent
+                      title="Delete current chanting session?"
+                      description="This deletes the session timer and duration record. All completed rounds and holy names you have chanted remain 100% saved in your daily offerings."
+                      confirmLabel="Delete session"
+                      destructive
+                      onConfirm={() => void handleDeleteSession()}
+                    />
+                  </AlertDialog>
                 </>
               ) : (
                 <Button
@@ -1809,7 +1894,7 @@ export function ChantingWorkspace({ initialData }: ChantingWorkspaceProps) {
                   size="md"
                   disabled={isSessionBusy}
                   onClick={() => void handleStartNewSession(method)}
-                  className="rounded-xl border border-sandalwood-border/80 bg-paper px-4 py-2 text-xs font-semibold text-peacock-deep hover:border-gold-border hover:shadow-xs transition-all"
+                  className="min-h-[44px] rounded-xl border border-sandalwood-border/80 bg-paper px-4 py-2 text-xs font-semibold text-peacock-deep hover:border-gold-border hover:shadow-xs transition-all"
                 >
                   <Plus className="size-3.5 mr-1.5 text-gold-antique" strokeWidth={2} aria-hidden={true} />
                   <span>Start New Chanting Session</span>
@@ -1939,6 +2024,27 @@ export function ChantingWorkspace({ initialData }: ChantingWorkspaceProps) {
                       <Plus className="size-3 mr-1" strokeWidth={1.75} aria-hidden={true} />
                       <span>New session</span>
                     </Button>
+
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={isSessionBusy}
+                          className="rounded-xl px-2.5 py-1.5 text-xs text-terracotta hover:text-terracotta hover:bg-terracotta/10 transition-colors"
+                        >
+                          <Trash2 className="size-3 mr-1 text-terracotta" strokeWidth={1.75} aria-hidden={true} />
+                          <span>Delete session</span>
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent
+                        title="Delete current chanting session?"
+                        description="This deletes the session timer and duration record. All completed rounds and holy names you have chanted remain 100% saved in your daily offerings."
+                        confirmLabel="Delete session"
+                        destructive
+                        onConfirm={() => void handleDeleteSession()}
+                      />
+                    </AlertDialog>
                   </div>
                 </div>
               ) : (

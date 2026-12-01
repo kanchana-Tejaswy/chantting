@@ -11,11 +11,17 @@ import {
   Plus,
   RotateCcw,
   Sparkles,
+  Trash2,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogTrigger,
+} from "@/components/ui/dialog";
 import { LotusEmblem } from "@/components/sacred/ornaments";
 import { ambientAudio } from "@/lib/chant/ambient-audio";
 import { JapaMalaWheel } from "@/components/chant/japa-mala-wheel";
@@ -72,6 +78,7 @@ interface DrishtiAmbientModeProps {
   isSessionBusy?: boolean;
   onSessionStatusChange?: (status: "active" | "paused" | "completed") => void;
   onStartNewSession?: () => void;
+  onDeleteSession?: () => void;
 }
 
 const quarterMilestones = [
@@ -99,6 +106,7 @@ export function DrishtiAmbientMode({
   isSessionBusy = false,
   onSessionStatusChange,
   onStartNewSession,
+  onDeleteSession,
 }: DrishtiAmbientModeProps) {
   const [selectedArtworkIndex, setSelectedArtworkIndex] = React.useState(0);
   const [isSoundOn, setIsSoundOn] = React.useState(ambientSoundEnabled);
@@ -211,10 +219,14 @@ export function DrishtiAmbientMode({
           <header className="relative z-20 flex items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3.5 border-b border-gold-border/30 bg-krishna-midnight/85 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_4px_30px_rgba(0,0,0,0.5)]">
             {/* Left: Devotional Title & Branding (Single-line, Truncate-Safe) */}
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              {/* Sacred Lotus Emblem */}
-              <div className="flex size-8 sm:size-10 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl border border-gold-antique/50 bg-gradient-to-br from-gold-wash/25 via-gold-wash/10 to-transparent text-gold-antique shadow-[0_0_12px_rgba(214,168,72,0.25)]">
-                <LotusEmblem size={18} className="sm:hidden text-gold-antique" />
-                <LotusEmblem size={22} className="hidden sm:inline-block text-gold-antique" />
+              {/* Sacred Logo Emblem */}
+              <div className="flex size-8 sm:size-10 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl border border-gold-antique/50 overflow-hidden shadow-[0_0_12px_rgba(214,168,72,0.25)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/branding/smaran-main-logo.jpg"
+                  alt="SMARAN Logo"
+                  className="size-full object-cover rounded-[inherit]"
+                />
               </div>
 
               <div className="min-w-0 space-y-0.5">
@@ -225,9 +237,9 @@ export function DrishtiAmbientMode({
                     <span className="hidden sm:inline">Dṛṣṭi Darshan Sanctum</span>
                   </h1>
                   {/* Desktop Darshan Badge */}
-                  <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-tulsi-wash/25 text-tulsi-light border border-peacock-green/40 shadow-2xs shrink-0">
+                  <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-tulsi-wash/25 text-tulsi-light border border-peacock-green/40 shadow-2xs shrink-0">
                     <span className="size-1.5 rounded-full bg-peacock-green animate-pulse" />
-                    Darshan
+                    <span>Darshan</span>
                   </span>
                   {/* Mobile Live Diya Flame Pulse */}
                   <span className="sm:hidden inline-flex items-center shrink-0" title="Active Darshan">
@@ -372,7 +384,7 @@ export function DrishtiAmbientMode({
               </div>
 
               <div className="pt-3 border-t border-gold-border/20 space-y-2">
-                <span className="block text-[11px] font-bold text-ink-muted-dark uppercase tracking-wider">
+                <span className="block text-xs font-medium text-ink-muted-dark">
                   Select Darshan Artwork
                 </span>
                 <div className="space-y-1.5">
@@ -444,7 +456,7 @@ export function DrishtiAmbientMode({
                       <p className="font-serif text-sm sm:text-base font-bold tabular-nums">
                         {step.target}
                       </p>
-                      <p className="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider">{step.label}</p>
+                      <p className="text-xs font-medium text-ink-muted">{step.label}</p>
                     </div>
                   );
                 })}
@@ -504,7 +516,7 @@ export function DrishtiAmbientMode({
                         size="md"
                         loading={isSessionBusy}
                         onClick={() => onSessionStatusChange?.("active")}
-                        className="rounded-xl bg-gold-ink hover:bg-gold-antique text-ink-on-dark px-4 py-2 text-xs font-bold border border-gold-border/60 shadow-xs cursor-pointer"
+                        className="min-h-[44px] rounded-xl bg-gold-ink hover:bg-gold-antique text-ink-on-dark px-4 py-2 text-xs font-bold border border-gold-border/60 shadow-xs cursor-pointer"
                       >
                         <Play className="size-3.5 mr-1.5 fill-current" strokeWidth={1.75} aria-hidden={true} />
                         <span>Resume session</span>
@@ -515,7 +527,7 @@ export function DrishtiAmbientMode({
                         size="md"
                         loading={isSessionBusy}
                         onClick={() => onSessionStatusChange?.("paused")}
-                        className="rounded-xl border border-gold-border/40 bg-krishna-elevated/80 hover:bg-krishna-elevated text-ink-on-dark px-4 py-2 text-xs font-semibold shadow-xs cursor-pointer"
+                        className="min-h-[44px] rounded-xl border border-gold-border/40 bg-krishna-elevated/80 hover:bg-krishna-elevated text-ink-on-dark px-4 py-2 text-xs font-semibold shadow-xs cursor-pointer"
                       >
                         <Pause className="size-3.5 mr-1.5" strokeWidth={1.75} aria-hidden={true} />
                         <span>Pause session</span>
@@ -527,7 +539,7 @@ export function DrishtiAmbientMode({
                       size="md"
                       loading={isSessionBusy}
                       onClick={() => onSessionStatusChange?.("completed")}
-                      className="rounded-xl border border-gold-border/30 bg-krishna-midnight/80 hover:bg-krishna-midnight text-ink-muted-dark hover:text-ink-on-dark px-4 py-2 text-xs font-medium cursor-pointer"
+                      className="min-h-[44px] rounded-xl border border-gold-border/30 bg-krishna-midnight/80 hover:bg-krishna-midnight text-ink-muted-dark hover:text-ink-on-dark px-4 py-2 text-xs font-medium cursor-pointer"
                     >
                       <span>Finish session</span>
                     </Button>
@@ -537,11 +549,34 @@ export function DrishtiAmbientMode({
                       size="md"
                       disabled={isSessionBusy}
                       onClick={() => onStartNewSession?.()}
-                      className="rounded-xl px-3 py-2 text-xs text-ink-muted-dark hover:text-ink-on-dark cursor-pointer"
+                      className="min-h-[44px] rounded-xl px-3 py-2 text-xs text-ink-muted-dark hover:text-ink-on-dark cursor-pointer"
                     >
                       <Plus className="size-3.5 mr-1" strokeWidth={1.75} aria-hidden={true} />
                       <span>New session</span>
                     </Button>
+
+                    {onDeleteSession && (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="md"
+                            disabled={isSessionBusy}
+                            className="min-h-[44px] rounded-xl px-3 py-2 text-xs text-terracotta hover:text-terracotta hover:bg-terracotta/20 cursor-pointer transition-colors"
+                          >
+                            <Trash2 className="size-3.5 mr-1 text-terracotta" strokeWidth={1.75} aria-hidden={true} />
+                            <span>Delete session</span>
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent
+                          title="Delete current chanting session?"
+                          description="This deletes the session timer and duration record. All completed rounds and holy names you have chanted remain 100% saved in your daily offerings."
+                          confirmLabel="Delete session"
+                          destructive
+                          onConfirm={onDeleteSession}
+                        />
+                      </AlertDialog>
+                    )}
                   </>
                 ) : (
                   <Button
@@ -549,7 +584,7 @@ export function DrishtiAmbientMode({
                     size="md"
                     disabled={isSessionBusy}
                     onClick={() => onStartNewSession?.()}
-                    className="rounded-xl border border-gold-border/60 bg-gold-wash/10 hover:bg-gold-wash/20 text-gold-antique px-4 py-2 text-xs font-bold cursor-pointer transition-all"
+                    className="min-h-[44px] rounded-xl border border-gold-border/60 bg-gold-wash/10 hover:bg-gold-wash/20 text-gold-antique px-4 py-2 text-xs font-bold cursor-pointer transition-all"
                   >
                     <Plus className="size-3.5 mr-1.5 text-gold-antique" strokeWidth={2} aria-hidden={true} />
                     <span>Start New Chanting Session</span>

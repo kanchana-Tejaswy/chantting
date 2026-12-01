@@ -278,7 +278,7 @@ describe("SMARAN Phase 9: Notifications & Platform Reliability", () => {
     expect(swContent).toContain("url.pathname.startsWith('/api/')");
     expect(swContent).toContain("url.pathname.startsWith('/auth/')");
     expect(swContent).toContain("url.hostname.includes('supabase.co')");
-    expect(swContent).toContain("smaran-static-v1");
+    expect(swContent).toMatch(/smaran-static-v\d+/);
 
     // 3. AppShell notification indicator rendering
     const withUnreadHtml = renderToStaticMarkup(

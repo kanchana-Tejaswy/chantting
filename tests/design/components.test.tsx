@@ -138,7 +138,11 @@ describe("Phase 2 UI components & responsive AppShell routes", () => {
     expect(fs.existsSync(satsangPath)).toBe(true);
     expect(fs.statSync(satsangPath).size).toBe(82259);
 
-    // 1. On "/" — DṚṢṬI is active (opacity-100) while Japa, Lakshya & Satsang stay hidden until hover
+    const calendarPath = path.resolve(process.cwd(), "public/media/nav-calendar.jpg");
+    expect(fs.existsSync(calendarPath)).toBe(true);
+    expect(fs.statSync(calendarPath).size).toBe(35345);
+
+    // 1. On "/" — DṚṢṬI is active (opacity-100) while Japa, Lakshya, Satsang & Calendar stay hidden until hover
     mockUsePathname.mockReturnValue("/");
     const homeHtml = renderToStaticMarkup(
       <AppShell pageTitle="SMARAN — स्मरण">
@@ -150,10 +154,11 @@ describe("Phase 2 UI components & responsive AppShell routes", () => {
     expect(homeHtml.match(/src="\/media\/nav-lakshya\.jpg"/g) ?? []).toHaveLength(2);
     expect(homeHtml.match(/src="\/media\/nav-gita\.jpg"/g) ?? []).toHaveLength(0);
     expect(homeHtml.match(/src="\/media\/nav-satsang\.jpg"/g) ?? []).toHaveLength(2);
+    expect(homeHtml.match(/src="\/media\/nav-calendar\.jpg"/g) ?? []).toHaveLength(2);
     expect(homeHtml).toContain("opacity-100");
     expect(
       homeHtml.match(/opacity-0 \[@media\(hover:hover\)\]:group-hover:opacity-100/g) ?? []
-    ).toHaveLength(6);
+    ).toHaveLength(8);
 
     // 1b. On "/drsti" — DṚṢṬI is active (opacity-100)
     mockUsePathname.mockReturnValue("/drsti");
@@ -188,12 +193,22 @@ describe("Phase 2 UI components & responsive AppShell routes", () => {
     expect(roomsHtml.match(/src="\/media\/nav-satsang\.jpg"/g) ?? []).toHaveLength(2);
     expect(roomsHtml).toContain("opacity-100");
 
-    // 6. On "/library" — all four image-backed items stay hidden until hover/focus (4 desktop + 4 mobile = 8)
+    // 5b. On "/calendar" — Calendar is active (opacity-100)
+    mockUsePathname.mockReturnValue("/calendar");
+    const calendarHtml = renderToStaticMarkup(
+      <AppShell pageTitle="Calendar">
+        <div>Calendar View</div>
+      </AppShell>
+    );
+    expect(calendarHtml.match(/src="\/media\/nav-calendar\.jpg"/g) ?? []).toHaveLength(2);
+    expect(calendarHtml).toContain("opacity-100");
+
+    // 6. On "/library" — all five image-backed items stay hidden until hover/focus (5 desktop + 5 mobile = 10)
     mockUsePathname.mockReturnValue("/library");
     const libraryHtml = renderToStaticMarkup(<LibraryLoading />);
     expect(
       libraryHtml.match(/opacity-0 \[@media\(hover:hover\)\]:group-hover:opacity-100/g) ?? []
-    ).toHaveLength(8);
+    ).toHaveLength(10);
 
     // Restore default
     mockUsePathname.mockReturnValue("/");

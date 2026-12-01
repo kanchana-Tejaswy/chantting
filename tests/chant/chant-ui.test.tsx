@@ -5,6 +5,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
 
+vi.mock("next/image", () => ({
+  default: (props: React.ImgHTMLAttributes<HTMLImageElement>) => <img {...props} />,
+}));
+
 import { JapaMalaWheel } from "@/components/chant/japa-mala-wheel";
 import { ChantingWorkspace } from "@/components/chant/chanting-workspace";
 import {
@@ -137,6 +141,8 @@ describe("Phase 4 Digital Japa Mala, Manual Counter UI & Offline Queue", () => {
     expect(html).toContain("Digital Japa Mala");
     expect(html).toContain("Manual Counter");
     expect(html).toContain("Resume session");
+    expect(html).toContain("Delete session");
+    expect(html).toContain("aria-label=\"Delete current session timer\"");
     expect(html).toContain("37/108 beads saved");
     expect(html).toContain("Partial bead progress does not count");
     expect(html).toContain("108 beads 1 by 1");
@@ -242,6 +248,7 @@ describe("Phase 4 Digital Japa Mala, Manual Counter UI & Offline Queue", () => {
     expect(htmlWithActiveManualSession).toContain("Manual Chanting Session");
     expect(htmlWithActiveManualSession).toContain("Pause session");
     expect(htmlWithActiveManualSession).toContain("Finish session");
+    expect(htmlWithActiveManualSession).toContain("Delete session");
     expect(htmlWithActiveManualSession).toContain("3 rounds credited in this session");
 
     // When active manual session is paused:
@@ -318,6 +325,32 @@ describe("Phase 4 Digital Japa Mala, Manual Counter UI & Offline Queue", () => {
       mantraId: canonicalMantraId,
     });
     expect(roundParsed.success).toBe(true);
+  });
+
+  it("renders Delete session in Drishti Ambient Mode when active session is present", async () => {
+    const { DrishtiAmbientMode } = await import("@/components/chant/drishti-ambient-mode");
+    const html = renderToStaticMarkup(
+      <DrishtiAmbientMode
+        isAmbientMode={true}
+        onToggleAmbientMode={() => {}}
+        activeSession={{
+          id: "sess-drishti-1",
+          user_id: "u1",
+          sadhana_date: "2026-11-29",
+          method: "japa_mala",
+          status: "active",
+          current_bead_count: 50,
+          rounds_completed: 1,
+          client_session_key: "k1",
+          started_at: "2026-11-29T05:00:00Z",
+          last_activity_at: "2026-11-29T05:10:00Z",
+          paused_at: null,
+          ended_at: null,
+        }}
+        onDeleteSession={() => {}}
+      />
+    );
+    expect(html).toContain("Delete session");
   });
 });
 

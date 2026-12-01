@@ -17,6 +17,10 @@ export function LandingIntro() {
           Make remembrance a part of your everyday life.
         </h2>
 
+        <p className="mt-3 font-serif text-xs sm:text-sm text-[#E5C378]/90 italic tracking-wide">
+          “anta-kāle ca mām eva smaran muktvā kalevaram” · Bhagavad-gītā 8.5
+        </p>
+
         <p className="mt-4 sm:mt-5 text-sm xs:text-base leading-relaxed text-slate-300 text-pretty sm:text-lg">
           Chanting the holy names of Lord Krishna is not a hurried chore—it is an
           intimate spiritual discipline of love, attention, and heartfelt

@@ -196,3 +196,67 @@ export async function PATCH(request: Request) {
 
   return NextResponse.json({ session: updateRes.data });
 }
+
+export async function DELETE(request: Request) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return NextResponse.json(
+      { error: "Authentication required." },
+      { status: 401 }
+    );
+  }
+
+  let sessionId: string | null = null;
+  try {
+    const url = new URL(request.url);
+    sessionId = url.searchParams.get("sessionId");
+    if (!sessionId) {
+      const body = (await request.json().catch(() => ({}))) as {
+        sessionId?: string;
+      };
+      sessionId = body.sessionId ?? null;
+    }
+  } catch {
+    // URL or body fallback
+  }
+
+  if (!sessionId) {
+    return NextResponse.json(
+      { error: "Session ID is required." },
+      { status: 400 }
+    );
+  }
+
+  // Delete the session record. Because chanting_rounds.session_id and
+  // manual_name_entries.session_id have ON DELETE SET NULL, all chanted
+  // rounds and holy names remain strictly preserved.
+  const deleteRes = await supabase
+    .from("chanting_sessions")
+    .delete()
+    .eq("id", sessionId)
+    .eq("user_id", user.id)
+    .select("id")
+    .maybeSingle();
+
+  if (deleteRes.error) {
+    return NextResponse.json(
+      { error: deleteRes.error.message },
+      { status: 400 }
+    );
+  }
+
+  revalidatePath("/sadhana");
+  revalidatePath("/sadhana/chant");
+
+  return NextResponse.json({
+    deleted: true,
+    sessionId,
+    message: "Session timer deleted. Chanting offerings remain safely preserved.",
+  });
+}
+

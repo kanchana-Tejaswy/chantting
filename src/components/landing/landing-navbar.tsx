@@ -31,8 +31,13 @@ export function LandingNavbar() {
           className="group flex shrink-0 items-center gap-1.5 text-slate-100 transition-opacity hover:opacity-95 xs:gap-2 sm:gap-3"
           aria-label="SMARAN Home"
         >
-          <span className="flex size-7.5 shrink-0 items-center justify-center rounded-xl border border-[#C29438]/40 bg-[#24171B] text-[#E5C378] shadow-[0_2px_8px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.1)] transition-transform duration-300 group-hover:scale-105 group-hover:border-[#C29438]/60 xs:size-8 sm:size-9">
-            <LotusEmblem size={17} />
+          <span className="flex size-7.5 shrink-0 items-center justify-center rounded-xl border border-[#C29438]/40 bg-[#24171B] text-[#E5C378] shadow-[0_2px_8px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.1)] transition-transform duration-300 group-hover:scale-105 group-hover:border-[#C29438]/60 xs:size-8 sm:size-9 overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/branding/smaran-main-logo.jpg"
+              alt="SMARAN Logo"
+              className="size-full object-cover rounded-[10px]"
+            />
           </span>
           <div className="flex flex-col whitespace-nowrap">
             <span className="font-display text-sm font-semibold tracking-tight text-white xs:text-base sm:text-xl leading-tight">
@@ -52,6 +57,12 @@ export function LandingNavbar() {
           aria-label="Landing page sections"
           className="hidden items-center gap-1 md:flex"
         >
+          <a
+            href="#problem"
+            className="rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-300 whitespace-nowrap transition-[background-color,color,transform] duration-200 hover:bg-white/[0.08] hover:text-white active:scale-95"
+          >
+            Why SMARAN
+          </a>
           <a
             href="#experience"
             className="rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-300 whitespace-nowrap transition-[background-color,color,transform] duration-200 hover:bg-white/[0.08] hover:text-white active:scale-95"

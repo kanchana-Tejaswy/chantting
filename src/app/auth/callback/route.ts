@@ -24,7 +24,8 @@ export async function GET(request: NextRequest) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      return NextResponse.redirect(new URL(nextPath, origin));
+      const safeTarget = sanitizeRedirectPath(nextPath, "/sadhana");
+      return NextResponse.redirect(new URL(safeTarget, origin));
     }
   } else if (
     tokenHash &&
@@ -36,7 +37,8 @@ export async function GET(request: NextRequest) {
       type: typeParam as EmailOtpType,
     });
     if (!error) {
-      return NextResponse.redirect(new URL(nextPath, origin));
+      const safeTarget = sanitizeRedirectPath(nextPath, "/sadhana");
+      return NextResponse.redirect(new URL(safeTarget, origin));
     }
   }
 

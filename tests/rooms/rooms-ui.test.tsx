@@ -147,5 +147,67 @@ describe("Phase 7 Chanting Rooms UI rendering", () => {
     expect(html).toContain("Completion only (Recommended)");
     expect(html).toContain("Private");
   });
+
+  it("renders SatsangHomeView with 5 modular sections, welcome hero, and category filters", async () => {
+    const { SatsangHomeView } = await import("@/components/satsang/satsang-home-view");
+    const html = renderToStaticMarkup(
+      <SatsangHomeView
+        user={{ id: "u1", email: "devotee@example.org", displayName: "Radha-Govinda" }}
+        myRooms={[
+          {
+            id: "r1",
+            slug: "vrindavan-sangha",
+            name: "Vrindavan Sangha",
+            description: "Devotional community",
+            visibility: "public",
+            owner_id: "u1",
+            default_daily_goal: 16,
+            topic: "krishna_consciousness",
+            category: "krishna_consciousness",
+            language: "en",
+            host_name: "Radha-Govinda",
+            member_count: 12,
+            created_at: "2026-11-01T00:00:00Z",
+            membershipRole: "owner",
+          },
+        ]}
+        publicRooms={[
+          {
+            id: "r2",
+            slug: "gita-study-circle",
+            name: "Gita Study Circle",
+            description: "Weekly sloka analysis",
+            visibility: "public",
+            owner_id: "u2",
+            default_daily_goal: 4,
+            topic: "gita_study",
+            category: "gita_study",
+            language: "en",
+            host_name: "Gauranga",
+            member_count: 8,
+            created_at: "2026-11-02T00:00:00Z",
+          },
+        ]}
+        featuredRooms={[]}
+        recentDiscussions={[]}
+        upcomingEvents={[]}
+        groupJapaSessions={[]}
+        recentResources={[]}
+      />
+    );
+
+    expect(html).toContain("Remember Him. Stay Connected.");
+    expect(html).toContain("Hare Krishna, Radha-Govinda");
+    expect(html).toContain("Communities &amp; Rooms");
+    expect(html).toContain("Spiritual Q&amp;A &amp; Realizations");
+    expect(html).toContain("Scheduled Gatherings");
+    expect(html).toContain("Group Japa");
+    expect(html).toContain("Devotional Resources");
+    expect(html).toContain("Vrindavan Sangha");
+    expect(html).toContain("Gita Study Circle");
+    expect(html).toContain("Host:");
+    expect(html).toContain("Gauranga");
+    expect(html).toContain("Radha-Govinda");
+  });
 });
 

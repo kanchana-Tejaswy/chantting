@@ -381,8 +381,8 @@ export function JapaMalaWheel({
                 </>
               ) : (
                 <>
-                  <span className="text-[10px] font-semibold tracking-wider uppercase text-ink-muted">
-                    Bead Progress
+                  <span className="text-xs font-medium text-ink-muted">
+                    Bead progress
                   </span>
                   <span className="mt-1 font-serif text-4xl sm:text-5xl font-bold tracking-tight text-ink tabular-nums">
                     {safeBead}

@@ -65,6 +65,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         disabled={isDisabled}
+        suppressHydrationWarning
         aria-busy={loading || undefined}
         className={cn(
           "inline-flex cursor-pointer items-center justify-center whitespace-nowrap select-none",

@@ -13,8 +13,13 @@ export function LandingFooter() {
               className="flex items-center gap-2.5 text-white"
               aria-label="SMARAN Home"
             >
-              <span className="flex size-9 items-center justify-center rounded-xl border border-[#C29438]/35 bg-[#24171B] text-[#E5C378] shadow-[0_2px_8px_rgba(0,0,0,0.3)]">
-                <LotusEmblem size={20} />
+              <span className="flex size-9 items-center justify-center rounded-xl border border-[#C29438]/35 bg-[#24171B] text-[#E5C378] shadow-[0_2px_8px_rgba(0,0,0,0.3)] overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/branding/smaran-main-logo.jpg"
+                  alt="SMARAN Logo"
+                  className="size-full object-cover rounded-[10px]"
+                />
               </span>
               <span className="font-display text-xl font-semibold tracking-tight text-white">
                 SMARAN{" "}

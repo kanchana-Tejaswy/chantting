@@ -73,13 +73,13 @@ export function PersonalSadhanaDashboard({
   const isDoneToday = metrics.pendingRounds === 0;
 
   const friendlyNextPrompt = isDoneToday
-    ? `Wonderful! You finished all ${metrics.effectiveTarget} rounds for today.`
+    ? `Wonderful completion! You finished all ${metrics.effectiveTarget} rounds for today. Rest in calm satisfaction.`
     : metrics.completedRounds === 0
-      ? `Ready to begin? You have ${metrics.effectiveTarget} rounds planned for today.`
-      : `Great progress! ${metrics.completedRounds} done, only ${metrics.pendingRounds} more to finish today's goal.`;
+      ? `Welcome to your practice. You have ${metrics.effectiveTarget} rounds planned for today. Take it one peaceful bead at a time.`
+      : `Great progress! ${metrics.completedRounds} done, ${metrics.pendingRounds} more to finish today's goal at your own natural rhythm.`;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-7 px-4 py-6 sm:px-8 sm:py-9">
+    <div className="mx-auto max-w-5xl space-y-6 sm:space-y-8 px-4 py-5 sm:px-8 sm:py-8">
       {/* Top Segmented Navigation & Page Context */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <ChantingSectionTabs active="lakshya" />
@@ -114,8 +114,8 @@ export function PersonalSadhanaDashboard({
             <LotusEmblem size={14} className="text-gold-antique" />
             <span className="font-devanagari text-xs font-semibold text-ink">लक्ष्य</span>
             <span className="text-[10px] text-ink-muted">·</span>
-            <span className="text-[11px] font-semibold tracking-wider text-peacock-deep uppercase">
-              LAKSHYA
+            <span className="text-xs font-semibold tracking-wide text-peacock-deep">
+              Lakshya
             </span>
           </div>
         </div>
@@ -351,68 +351,68 @@ export function PersonalSadhanaDashboard({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <Card
             surface="elevated"
-            className="rounded-[16px] border border-peacock-green/30 bg-tulsi-wash/60 p-4 transition-transform duration-150 hover:-translate-y-0.5"
+            className="rounded-2xl border border-peacock-green/35 bg-tulsi-wash/70 p-4 sm:p-4.5 transition-all duration-200 hover:shadow-xs"
           >
             <p className="text-xs font-medium text-peacock-ink">Today Completed</p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-peacock-deep tabular-nums sm:text-3xl">
+            <p className="mt-1 font-serif text-2xl font-bold text-peacock-deep tabular-nums sm:text-3xl">
               {metrics.completedRounds}
             </p>
-            <p className="mt-0.5 text-[11px] text-ink-muted">
+            <p className="mt-0.5 text-xs text-ink-muted/80">
               {isDoneToday ? "Daily target completed" : "Rounds finished today"}
             </p>
           </Card>
 
           <Card
             surface="elevated"
-            className="rounded-[16px] border border-sandalwood-border/80 bg-paper p-4 transition-transform duration-150 hover:-translate-y-0.5"
+            className="rounded-2xl border border-sandalwood-border/80 bg-paper p-4 sm:p-4.5 transition-all duration-200 hover:shadow-xs"
           >
             <p className="text-xs font-medium text-ink-muted">Today Remaining</p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-ink tabular-nums sm:text-3xl">
+            <p className="mt-1 font-serif text-2xl font-bold text-ink tabular-nums sm:text-3xl">
               {metrics.pendingRounds}
             </p>
-            <p className="mt-0.5 text-[11px] text-ink-muted">
-              {isDoneToday ? "All rounds finished" : "Left to finish"}
+            <p className="mt-0.5 text-xs text-ink-muted/80">
+              {isDoneToday ? "All rounds finished" : "Remaining today"}
             </p>
           </Card>
 
           <Card
             surface="elevated"
-            className="rounded-[16px] border border-sandalwood-border/80 bg-paper p-4 transition-transform duration-150 hover:-translate-y-0.5"
+            className="rounded-2xl border border-sandalwood-border/80 bg-paper p-4 sm:p-4.5 transition-all duration-200 hover:shadow-xs"
           >
             <p className="text-xs font-medium text-ink-muted">This Month</p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-ink tabular-nums sm:text-3xl">
+            <p className="mt-1 font-serif text-2xl font-bold text-ink tabular-nums sm:text-3xl">
               {metrics.monthCompletedRounds ?? metrics.completedRounds}
             </p>
-            <p className="mt-0.5 text-[11px] text-ink-muted">
+            <p className="mt-0.5 text-xs text-ink-muted/80">
               Monthly completed
             </p>
           </Card>
 
           <Card
             surface="elevated"
-            className="rounded-[16px] border border-sandalwood-border/80 bg-paper p-4 transition-transform duration-150 hover:-translate-y-0.5"
+            className="rounded-2xl border border-sandalwood-border/80 bg-paper p-4 sm:p-4.5 transition-all duration-200 hover:shadow-xs"
           >
             <p className="text-xs font-medium text-ink-muted">This Year</p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-ink tabular-nums sm:text-3xl">
+            <p className="mt-1 font-serif text-2xl font-bold text-ink tabular-nums sm:text-3xl">
               {metrics.yearCompletedRounds ?? metrics.completedRounds}
             </p>
-            <p className="mt-0.5 text-[11px] text-ink-muted">
+            <p className="mt-0.5 text-xs text-ink-muted/80">
               Yearly completed
             </p>
           </Card>
 
           <Card
             surface="elevated"
-            className="col-span-2 rounded-[16px] border border-gold-border/50 bg-gold-wash/50 p-4 transition-transform duration-150 hover:-translate-y-0.5 sm:col-span-1"
+            className="col-span-2 rounded-2xl border border-gold-border/60 bg-gold-wash/60 p-4 sm:p-4.5 transition-all duration-200 hover:shadow-xs sm:col-span-1"
           >
             <p className="text-xs font-medium text-gold-ink">Lifetime</p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-gold-ink tabular-nums sm:text-3xl">
+            <p className="mt-1 font-serif text-2xl font-bold text-gold-ink tabular-nums sm:text-3xl">
               {metrics.lifetimeRounds}
             </p>
-            <p className="mt-0.5 text-[11px] text-ink-muted">
+            <p className="mt-0.5 text-xs text-ink-muted/80">
               Total rounds offered
             </p>
           </Card>
@@ -572,6 +572,9 @@ export function PersonalSadhanaDashboard({
                     {metrics.currentStreak === 1 ? "day" : "days"}
                   </span>
                 </dd>
+                <p className="mt-1 text-[11px] font-medium text-peacock-deep">
+                  {metrics.currentStreak > 0 ? "Daily rhythm active" : "Today is your day to begin"}
+                </p>
               </div>
 
               <div className="rounded-[12px] bg-linen/90 p-3 transition-colors hover:bg-linen">

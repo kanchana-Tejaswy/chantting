@@ -32,6 +32,8 @@ export const en: TranslationDictionary = {
     lakshyaSub: "Daily Target",
     satsang: "Satsang",
     satsangSub: "Devotional Rooms",
+    calendar: "Calendar",
+    calendarSub: "Vedic Panchang & Fasts",
     account: "Account & Privacy",
     settings: "Settings",
     signOut: "Sign out",

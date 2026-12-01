@@ -32,6 +32,8 @@ export const hi: TranslationDictionary = {
     lakshyaSub: "दैनिक संकल्प",
     satsang: "सत्संग",
     satsangSub: "भक्ति मंडल",
+    calendar: "कैलेंडर",
+    calendarSub: "पंचांग एवं एकादशी",
     account: "खाता एवं गोपनीयता",
     settings: "सेटिंग्स",
     signOut: "साइन आउट",

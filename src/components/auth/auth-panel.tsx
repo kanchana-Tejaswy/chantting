@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
+import { CheckCircle2, Mail, ShieldCheck } from "lucide-react";
 import {
   requestPasswordResetAction,
   resendVerificationAction,
@@ -66,7 +66,6 @@ export function AuthPanel({
 }) {
   const { t, language } = useTranslation();
   const [mode, setMode] = React.useState<AuthMode>(initialMode);
-  const [dismissedTabNotice, setDismissedTabNotice] = React.useState(false);
   const [googlePending, setGooglePending] = React.useState(false);
   const [oauthError, setOauthError] = React.useState<string | undefined>(
     undefined
@@ -76,6 +75,10 @@ export function AuthPanel({
   const [displayName, setDisplayName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
+
+  // Track if user explicitly acknowledged or modified verification state
+  const [userDismissedVerification, setUserDismissedVerification] = React.useState(false);
 
   const [signInState, signInAction, signInPending] = React.useActionState(
     signInWithPasswordAction,
@@ -101,17 +104,43 @@ export function AuthPanel({
     resendPending ||
     googlePending;
 
-  function switchMode(nextMode: AuthMode) {
-    if (isAnyPending) return;
-    setMode(nextMode);
-    setDismissedTabNotice(true);
-    setOauthError(undefined);
-  }
+  // Seamless URL synchronization without page reload
+  const switchMode = React.useCallback(
+    (nextMode: AuthMode) => {
+      if (isAnyPending) return;
+      setMode(nextMode);
+      setOauthError(undefined);
+      if (typeof window !== "undefined") {
+        try {
+          const url = new URL(window.location.href);
+          if (nextMode === "signin") {
+            url.searchParams.delete("mode");
+          } else {
+            url.searchParams.set("mode", nextMode);
+          }
+          window.history.replaceState(null, "", url.toString());
+        } catch {
+          // Non-blocking in test / restricted environments
+        }
+
+        // Accessibility: smooth focus management for keyboard and screen-reader users
+        setTimeout(() => {
+          if (nextMode === "signin") {
+            document.getElementById("signin-email")?.focus();
+          } else if (nextMode === "signup") {
+            document.getElementById("signup-name")?.focus();
+          } else if (nextMode === "forgot") {
+            document.getElementById("forgot-email")?.focus();
+          }
+        }, 30);
+      }
+    },
+    [isAnyPending]
+  );
 
   async function handleGoogleSignIn() {
     if (isAnyPending) return;
     setOauthError(undefined);
-    setDismissedTabNotice(false);
     setGooglePending(true);
 
     try {
@@ -141,24 +170,49 @@ export function AuthPanel({
     }
   }
 
-  const activeState =
-    mode === "signin"
-      ? signInState
-      : mode === "signup"
-        ? signUpState
-        : forgotState;
+  // Strictly isolate errors and messages per authentication tab to prevent cross-mode pollution
+  const activeError = React.useMemo(() => {
+    if (oauthError) return oauthError;
+    if (mode === "signin") {
+      return signInState.error ?? callbackError;
+    }
+    if (mode === "signup") {
+      return signUpState.error;
+    }
+    if (mode === "forgot") {
+      return forgotState.error;
+    }
+    return undefined;
+  }, [mode, oauthError, signInState.error, callbackError, signUpState.error, forgotState.error]);
 
-  const activeError = dismissedTabNotice
-    ? undefined
-    : oauthError ??
-    resendState.error ??
-    activeState.error ??
-    (mode === "signin" ? callbackError : undefined);
+  const activeMessage = React.useMemo(() => {
+    if (mode === "signin") {
+      return signInState.message;
+    }
+    if (mode === "signup") {
+      return signUpState.message;
+    }
+    if (mode === "forgot") {
+      return forgotState.message;
+    }
+    return undefined;
+  }, [mode, signInState.message, signUpState.message, forgotState.message]);
 
-  const activeMessage = dismissedTabNotice
-    ? undefined
-    : resendState.message ?? activeState.message;
-  const pendingEmail = activeState.pendingEmail ?? (email.trim() || undefined);
+  const isSignUpVerificationActive =
+    mode === "signup" &&
+    signUpState.needsEmailVerification &&
+    !userDismissedVerification;
+
+  const resolvedVerificationEmail =
+    signUpState.pendingEmail ||
+    signInState.pendingEmail ||
+    email.trim() ||
+    "your email";
+
+  const passwordsMatch =
+    confirmPassword.length > 0 && password === confirmPassword;
+  const passwordsMismatch =
+    confirmPassword.length > 0 && password !== confirmPassword;
 
   return (
     <div className="w-full max-w-[440px] animate-ks-login-panel">
@@ -168,22 +222,31 @@ export function AuthPanel({
       >
         <CardHeader className="pb-4">
           <div className="flex items-center gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-[#D4B475]/40 bg-[#2B1F15] text-[#E5BF73]">
-              <LotusEmblem size={20} />
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-[#D4B475]/40 bg-[#2B1F15] text-[#E5BF73] overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/branding/smaran-main-logo.jpg"
+                alt="SMARAN Logo"
+                className="size-full object-cover rounded-[9px]"
+              />
             </span>
             <div>
               <CardTitle className="font-display text-2xl tracking-[-0.015em] text-[#2B1F15]">
                 {mode === "signin"
                   ? t("auth.signInTitle", "Sign in to SMARAN")
                   : mode === "signup"
-                    ? t("auth.signUpTitle", "Create your SMARAN account")
+                    ? isSignUpVerificationActive
+                      ? t("auth.verifyEmailTitle", "Verify your email")
+                      : t("auth.signUpTitle", "Create your SMARAN account")
                     : t("auth.forgotTitle", "Reset your password")}
               </CardTitle>
               <CardDescription className="text-[#5F4D3D]">
                 {mode === "signin"
                   ? t("auth.signInSub", "Enter your email to continue your daily sacred chanting.")
                   : mode === "signup"
-                    ? t("auth.signUpSub", "Establish a personal, quiet sanctuary for Japa and devotion.")
+                    ? isSignUpVerificationActive
+                      ? t("auth.verifyEmailSub", "Your devotional account was created successfully.")
+                      : t("auth.signUpSub", "Establish a personal, quiet sanctuary for Japa and devotion.")
                     : t("auth.forgotSub", "Enter your email to receive a password reset link.")}
               </CardDescription>
             </div>
@@ -191,7 +254,7 @@ export function AuthPanel({
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {/* Mode Switcher */}
+          {/* Mode Switcher Tabs */}
           <div
             role="tablist"
             aria-label="Authentication method"
@@ -208,16 +271,42 @@ export function AuthPanel({
               return (
                 <button
                   key={tab.id}
+                  id={`auth-tab-${tab.id}`}
                   type="button"
+                  suppressHydrationWarning
                   role="tab"
                   aria-selected={selected}
+                  aria-controls={`auth-panel-${tab.id}`}
                   disabled={isAnyPending}
                   onClick={() => switchMode(tab.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowRight") {
+                      e.preventDefault();
+                      const next =
+                        tab.id === "signin"
+                          ? "signup"
+                          : tab.id === "signup"
+                            ? "forgot"
+                            : "signin";
+                      switchMode(next);
+                      document.getElementById(`auth-tab-${next}`)?.focus();
+                    } else if (e.key === "ArrowLeft") {
+                      e.preventDefault();
+                      const prev =
+                        tab.id === "forgot"
+                          ? "signup"
+                          : tab.id === "signup"
+                            ? "signin"
+                            : "forgot";
+                      switchMode(prev);
+                      document.getElementById(`auth-tab-${prev}`)?.focus();
+                    }
+                  }}
                   className={cn(
-                    "min-h-10 cursor-pointer rounded-[8px] px-2 text-xs font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm",
+                    "min-h-10 cursor-pointer rounded-[8px] px-2 text-xs font-medium transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm",
                     selected
-                      ? "bg-[#FFFDF8] text-[#2B1F15] shadow-sacred-sm"
-                      : "text-[#635040] hover:text-[#2B1F15]"
+                      ? "bg-[#FFFDF8] text-[#2B1F15] shadow-sacred-sm font-semibold"
+                      : "text-[#635040] hover:text-[#2B1F15] hover:bg-[#FFFDF8]/50"
                   )}
                 >
                   {tab.label}
@@ -226,7 +315,8 @@ export function AuthPanel({
             })}
           </div>
 
-          {activeError && (
+          {/* Form-level active error alert */}
+          {activeError && !isSignUpVerificationActive && (
             <div
               role="alert"
               className="rounded-[10px] border border-kumkum/30 bg-kumkum-wash px-3.5 py-2.5 text-xs leading-relaxed text-kumkum"
@@ -235,7 +325,8 @@ export function AuthPanel({
             </div>
           )}
 
-          {activeMessage && (
+          {/* Form-level active status message */}
+          {activeMessage && !isSignUpVerificationActive && (
             <div
               role="status"
               className="rounded-[10px] border border-[#2F5D46]/30 bg-[#EBF3EC] px-3.5 py-2.5 text-xs leading-relaxed text-[#224735]"
@@ -244,31 +335,8 @@ export function AuthPanel({
             </div>
           )}
 
-          {!dismissedTabNotice &&
-            activeState.needsEmailVerification &&
-            pendingEmail && (
-              <form
-                action={resendAction}
-                onSubmit={() => {
-                  setDismissedTabNotice(false);
-                  setOauthError(undefined);
-                }}
-              >
-                <input type="hidden" name="email" value={pendingEmail} />
-                <Button
-                  type="submit"
-                  variant="outline"
-                  size="sm"
-                  loading={resendPending}
-                  disabled={isAnyPending}
-                  className="w-full"
-                >
-                  {t("auth.btnResendVerification", "Resend verification email")}
-                </Button>
-              </form>
-            )}
-
-          {mode !== "forgot" && (
+          {/* Google OAuth Button & Separator (Sign in & Sign up) */}
+          {mode !== "forgot" && !isSignUpVerificationActive && (
             <>
               <Button
                 type="button"
@@ -293,195 +361,361 @@ export function AuthPanel({
             </>
           )}
 
+          {/* SIGN IN FORM */}
           {mode === "signin" && (
-            <form
-              action={signInAction}
-              onSubmit={() => {
-                setDismissedTabNotice(false);
-                setOauthError(undefined);
-              }}
-              className="space-y-4"
-            >
-              <input type="hidden" name="next" value={nextPath} />
-              <input type="hidden" name="language" value={language} />
-              <FormField id="signin-email" label={t("auth.emailLabel", "Email")} required>
-                <Input
-                  id="signin-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  placeholder={t("auth.emailPlaceholder", "you@example.org")}
-                  className="border-[#D8C6A8] bg-[#FFFDF8] text-[#2B1F15] placeholder:text-[#8E7A66]"
-                />
-              </FormField>
+            <div id="auth-panel-signin" role="tabpanel" aria-labelledby="auth-tab-signin" className="space-y-4">
+              {signInState.needsEmailVerification && (
+                <div className="rounded-[10px] border border-amber-600/30 bg-amber-50/90 p-3 text-xs leading-relaxed text-amber-900 space-y-2">
+                  <p className="font-medium text-[#2B1F15]">
+                    Your email address is not confirmed yet.
+                  </p>
+                  <p className="text-[11px] text-[#5F4D3D]">
+                    Check your inbox or click below to receive a new verification link.
+                  </p>
+                  <form action={resendAction} className="pt-1">
+                    <input type="hidden" name="email" value={signInState.pendingEmail || email} />
+                    <input type="hidden" name="next" value={nextPath} />
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      size="sm"
+                      loading={resendPending}
+                      disabled={isAnyPending}
+                      className="w-full border-amber-300 bg-white text-amber-950 hover:bg-amber-100/60"
+                    >
+                      {t("auth.btnResendVerification", "Resend verification email")}
+                    </Button>
+                  </form>
+                  {resendState.message && (
+                    <p className="text-[11px] font-medium text-[#2F5D46]">{resendState.message}</p>
+                  )}
+                  {resendState.error && (
+                    <p className="text-[11px] font-medium text-kumkum">{resendState.error}</p>
+                  )}
+                </div>
+              )}
 
-              <FormField id="signin-password" label={t("auth.passwordLabel", "Password")} required>
-                <PasswordInput
-                  id="signin-password"
-                  name="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  minLength={8}
-                  placeholder={t("auth.passwordPlaceholder", "Enter your password")}
-                  className="border-[#D8C6A8] bg-[#FFFDF8] text-[#2B1F15] placeholder:text-[#8E7A66]"
-                />
-              </FormField>
+              <form action={signInAction} className="space-y-4">
+                <input type="hidden" name="next" value={nextPath} />
+                <input type="hidden" name="language" value={language} />
 
-              <div className="flex items-center justify-between text-xs">
-                <button
-                  type="button"
+                <FormField id="signin-email" label={t("auth.emailLabel", "Email")} required>
+                  <Input
+                    id="signin-email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    placeholder={t("auth.emailPlaceholder", "you@example.org")}
+                    className="border-[#D8C6A8] bg-[#FFFDF8] text-[#2B1F15] placeholder:text-[#8E7A66]"
+                  />
+                </FormField>
+
+                <FormField id="signin-password" label={t("auth.passwordLabel", "Password")} required>
+                  <PasswordInput
+                    id="signin-password"
+                    name="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    minLength={8}
+                    placeholder={t("auth.passwordPlaceholder", "Enter your password")}
+                    className="border-[#D8C6A8] bg-[#FFFDF8] text-[#2B1F15] placeholder:text-[#8E7A66]"
+                  />
+                </FormField>
+
+                <div className="flex items-center justify-between text-xs">
+                  <button
+                    type="button"
+                    suppressHydrationWarning
+                    disabled={isAnyPending}
+                    onClick={() => switchMode("signup")}
+                    className="cursor-pointer font-medium text-[#5F4D3D] transition-colors hover:text-[#2B1F15] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {t("auth.newHereLink", "New here? Create account")}
+                  </button>
+                  <button
+                    type="button"
+                    suppressHydrationWarning
+                    disabled={isAnyPending}
+                    onClick={() => switchMode("forgot")}
+                    className="cursor-pointer font-medium text-[#9A5B25] underline underline-offset-2 transition-colors hover:text-[#7A4417] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {t("auth.forgotPasswordLink", "Forgot password?")}
+                  </button>
+                </div>
+
+                <Button
+                  type="submit"
+                  variant="gold"
+                  size="lg"
+                  loading={signInPending}
                   disabled={isAnyPending}
-                  onClick={() => switchMode("signup")}
-                  className="cursor-pointer font-medium text-[#5F4D3D] transition-colors hover:text-[#2B1F15] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full font-semibold text-[#24170D]"
                 >
-                  {t("auth.newHereLink", "New here? Create account")}
-                </button>
-                <button
-                  type="button"
-                  disabled={isAnyPending}
-                  onClick={() => switchMode("forgot")}
-                  className="cursor-pointer font-medium text-[#9A5B25] underline underline-offset-2 transition-colors hover:text-[#7A4417] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {t("auth.forgotPasswordLink", "Forgot password?")}
-                </button>
-              </div>
-
-              <Button
-                type="submit"
-                variant="gold"
-                size="lg"
-                loading={signInPending}
-                disabled={isAnyPending}
-                className="w-full font-semibold text-[#24170D]"
-              >
-                {signInPending ? t("auth.signingIn", "Signing in...") : t("auth.btnSignIn", "Sign in")}
-              </Button>
-            </form>
+                  {signInPending ? t("auth.signingIn", "Signing in...") : t("auth.btnSignIn", "Sign in")}
+                </Button>
+              </form>
+            </div>
           )}
 
+          {/* SIGN UP FORM / VERIFICATION CARD */}
           {mode === "signup" && (
-            <form
-              action={signUpAction}
-              onSubmit={() => {
-                setDismissedTabNotice(false);
-                setOauthError(undefined);
-              }}
-              className="space-y-4"
-            >
-              <input type="hidden" name="language" value={language} />
-              <FormField
-                id="signup-name"
-                label={t("auth.displayNameLabel", "Display name")}
-                hint={t("auth.displayNameHint", "Shown to you on your dashboard; never shared publicly by default.")}
-                required
-              >
-                <Input
-                  id="signup-name"
-                  name="displayName"
-                  type="text"
-                  autoComplete="name"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  required
-                  maxLength={80}
-                  placeholder={t("auth.displayNamePlaceholder", "Your devotional name")}
-                  className="border-[#D8C6A8] bg-[#FFFDF8] text-[#2B1F15] placeholder:text-[#8E7A66]"
-                />
-              </FormField>
+            <div id="auth-panel-signup" role="tabpanel" aria-labelledby="auth-tab-signup">
+              {isSignUpVerificationActive ? (
+                /* Dedicated Email Verification Card */
+                <div className="space-y-4 py-1 text-center animate-ks-fade-in">
+                  <div className="mx-auto flex size-12 items-center justify-center rounded-full border border-[#D4B475]/60 bg-[#2B1F15] text-[#E5BF73] shadow-sm">
+                    <Mail size={22} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <h3 className="font-display text-lg font-semibold text-[#2B1F15]">
+                      {t("auth.checkInboxHeading", "Confirm your email address")}
+                    </h3>
+                    <p className="text-xs leading-relaxed text-[#5F4D3D]">
+                      {t("auth.sentLinkTo", "We sent a confirmation link to")}
+                    </p>
+                    <div className="inline-block rounded-md border border-[#D8C6A8] bg-[#FFFDF8] px-3 py-1 font-mono text-xs font-semibold text-[#2B1F15]">
+                      {resolvedVerificationEmail}
+                    </div>
+                  </div>
 
-              <FormField id="signup-email" label={t("auth.emailLabel", "Email")} required>
-                <Input
-                  id="signup-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  placeholder={t("auth.emailPlaceholder", "you@example.org")}
-                  className="border-[#D8C6A8] bg-[#FFFDF8] text-[#2B1F15] placeholder:text-[#8E7A66]"
-                />
-              </FormField>
+                  <div className="rounded-[10px] border border-[#D8C6A8]/80 bg-[#F6EDE0]/75 p-3 text-left text-xs leading-relaxed text-[#5F4D3D] space-y-1.5">
+                    <p className="font-medium text-[#2B1F15]">Next steps:</p>
+                    <ul className="list-inside list-disc space-y-1 text-[11px] sm:text-xs text-[#5F4D3D]">
+                      <li>Open your email inbox and click the confirmation link.</li>
+                      <li>Check your spam or promotions folder if you don&apos;t see it within a minute.</li>
+                      <li>Once confirmed, you will be automatically redirected to continue your setup.</li>
+                    </ul>
+                  </div>
 
-              <FormField
-                id="signup-password"
-                label={t("auth.passwordLabel", "Password")}
-                hint="Minimum 8 characters. Click the eye icon to verify your typing."
-                required
-              >
-                <PasswordInput
-                  id="signup-password"
-                  name="password"
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  minLength={8}
-                  maxLength={128}
-                  placeholder={t("auth.passwordPlaceholder", "At least 8 characters")}
-                  className="border-[#D8C6A8] bg-[#FFFDF8] text-[#2B1F15] placeholder:text-[#8E7A66]"
-                />
-              </FormField>
+                  {resendState.error && (
+                    <div
+                      role="alert"
+                      className="rounded-[10px] border border-kumkum/30 bg-kumkum-wash px-3 py-2 text-left text-xs text-kumkum"
+                    >
+                      {resendState.error}
+                    </div>
+                  )}
 
-              <Button
-                type="submit"
-                variant="gold"
-                size="lg"
-                loading={signUpPending}
-                disabled={isAnyPending}
-                className="w-full font-semibold text-[#24170D]"
-              >
-                {signUpPending ? t("auth.signingUp", "Creating account...") : t("auth.btnSignUp", "Create account")}
-              </Button>
-            </form>
+                  {resendState.message && (
+                    <div
+                      role="status"
+                      className="rounded-[10px] border border-[#2F5D46]/30 bg-[#EBF3EC] px-3 py-2 text-left text-xs text-[#224735]"
+                    >
+                      {resendState.message}
+                    </div>
+                  )}
+
+                  <form action={resendAction} className="pt-1">
+                    <input type="hidden" name="email" value={resolvedVerificationEmail} />
+                    <input type="hidden" name="next" value={nextPath} />
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      size="sm"
+                      loading={resendPending}
+                      disabled={isAnyPending}
+                      className="w-full border-[#CEB893] bg-[#FFFDF8] text-[#2B1F15] hover:bg-[#F6EDE0]"
+                    >
+                      {t("auth.btnResendVerification", "Resend verification email")}
+                    </Button>
+                  </form>
+
+                  <div className="flex flex-col gap-2 pt-2">
+                    <Button
+                      type="button"
+                      variant="gold"
+                      size="lg"
+                      onClick={() => switchMode("signin")}
+                      className="w-full font-semibold text-[#24170D]"
+                    >
+                      {t("auth.btnSignIn", "Sign in")}
+                    </Button>
+
+                    <button
+                      type="button"
+                      onClick={() => setUserDismissedVerification(true)}
+                      className="cursor-pointer text-xs text-[#76624F] underline underline-offset-2 hover:text-[#2B1F15]"
+                    >
+                      {t("auth.useDifferentEmail", "Edit registration or use a different email")}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* Standard Sign Up Inputs */
+                <form action={signUpAction} className="space-y-4">
+                  <input type="hidden" name="next" value={nextPath} />
+                  <input type="hidden" name="language" value={language} />
+
+                  <FormField
+                    id="signup-name"
+                    label={t("auth.displayNameLabel", "Display name")}
+                    hint={t("auth.displayNameHint", "Shown on your dashboard; never shared publicly by default.")}
+                    required
+                  >
+                    <Input
+                      id="signup-name"
+                      name="displayName"
+                      type="text"
+                      autoComplete="name"
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      required
+                      maxLength={80}
+                      placeholder={t("auth.displayNamePlaceholder", "Your devotional name")}
+                      className="border-[#D8C6A8] bg-[#FFFDF8] text-[#2B1F15] placeholder:text-[#8E7A66]"
+                    />
+                  </FormField>
+
+                  <FormField id="signup-email" label={t("auth.emailLabel", "Email")} required>
+                    <Input
+                      id="signup-email"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      placeholder={t("auth.emailPlaceholder", "you@example.org")}
+                      className="border-[#D8C6A8] bg-[#FFFDF8] text-[#2B1F15] placeholder:text-[#8E7A66]"
+                    />
+                  </FormField>
+
+                  <FormField
+                    id="signup-password"
+                    label={t("auth.passwordLabel", "Password")}
+                    hint="At least 8 characters. Use the eye icon to verify."
+                    required
+                  >
+                    <PasswordInput
+                      id="signup-password"
+                      name="password"
+                      autoComplete="new-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      minLength={8}
+                      maxLength={128}
+                      placeholder={t("auth.passwordPlaceholder", "At least 8 characters")}
+                      className="border-[#D8C6A8] bg-[#FFFDF8] text-[#2B1F15] placeholder:text-[#8E7A66]"
+                    />
+                  </FormField>
+
+                  <FormField
+                    id="signup-confirm-password"
+                    label={t("auth.confirmPasswordLabel", "Confirm password")}
+                    required
+                  >
+                    <div className="space-y-1">
+                      <PasswordInput
+                        id="signup-confirm-password"
+                        name="confirmPassword"
+                        autoComplete="new-password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        required
+                        minLength={8}
+                        maxLength={128}
+                        placeholder={t("auth.confirmPasswordPlaceholder", "Re-enter your password")}
+                        className="border-[#D8C6A8] bg-[#FFFDF8] text-[#2B1F15] placeholder:text-[#8E7A66]"
+                      />
+                      {passwordsMatch && (
+                        <p className="flex items-center gap-1 text-[11px] font-medium text-[#2F5D46]">
+                          <CheckCircle2 size={12} strokeWidth={2.2} />
+                          {t("auth.passwordsMatch", "Passwords match")}
+                        </p>
+                      )}
+                      {passwordsMismatch && (
+                        <p className="text-[11px] font-medium text-amber-800">
+                          {t("auth.passwordsMismatch", "Passwords do not match yet")}
+                        </p>
+                      )}
+                    </div>
+                  </FormField>
+
+                  <Button
+                    type="submit"
+                    variant="gold"
+                    size="lg"
+                    loading={signUpPending}
+                    disabled={isAnyPending}
+                    className="w-full font-semibold text-[#24170D]"
+                  >
+                    {signUpPending ? t("auth.signingUp", "Creating account...") : t("auth.btnSignUp", "Create account")}
+                  </Button>
+
+                  <div className="flex items-center justify-center pt-1 text-xs">
+                    <span className="text-[#635040]">{t("auth.alreadyHaveAccountText", "Already have an account?")}</span>{" "}
+                    <button
+                      type="button"
+                      suppressHydrationWarning
+                      disabled={isAnyPending}
+                      onClick={() => switchMode("signin")}
+                      className="ml-1 cursor-pointer font-semibold text-[#2B1F15] underline underline-offset-2 transition-colors hover:text-[#9A5B25] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {t("auth.btnSignIn", "Sign in")}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
           )}
 
+          {/* FORGOT PASSWORD FORM */}
           {mode === "forgot" && (
-            <form
-              action={forgotAction}
-              onSubmit={() => {
-                setDismissedTabNotice(false);
-                setOauthError(undefined);
-              }}
-              className="space-y-4"
-            >
-              <FormField
-                id="forgot-email"
-                label={t("auth.emailLabel", "Account email")}
-                hint="We will send a password recovery link to reset your password."
-                required
-              >
-                <Input
+            <div id="auth-panel-forgot" role="tabpanel" aria-labelledby="auth-tab-forgot" className="space-y-4">
+              <form action={forgotAction} className="space-y-4">
+                <FormField
                   id="forgot-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  label={t("auth.emailLabel", "Account email")}
+                  hint="We will send a password recovery link to your email."
                   required
-                  placeholder={t("auth.emailPlaceholder", "you@example.org")}
-                  className="border-[#D8C6A8] bg-[#FFFDF8] text-[#2B1F15] placeholder:text-[#8E7A66]"
-                />
-              </FormField>
+                >
+                  <Input
+                    id="forgot-email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    placeholder={t("auth.emailPlaceholder", "you@example.org")}
+                    className="border-[#D8C6A8] bg-[#FFFDF8] text-[#2B1F15] placeholder:text-[#8E7A66]"
+                  />
+                </FormField>
 
-              <Button
-                type="submit"
-                variant="gold"
-                size="lg"
-                loading={forgotPending}
-                disabled={isAnyPending}
-                className="w-full font-semibold text-[#24170D]"
-              >
-                {forgotPending ? t("auth.sendingReset", "Sending reset link...") : t("auth.btnSendReset", "Send reset link")}
-              </Button>
-            </form>
+                <Button
+                  type="submit"
+                  variant="gold"
+                  size="lg"
+                  loading={forgotPending}
+                  disabled={isAnyPending}
+                  className="w-full font-semibold text-[#24170D]"
+                >
+                  {forgotPending ? t("auth.sendingReset", "Sending reset link...") : t("auth.btnSendReset", "Send reset link")}
+                </Button>
+
+                <div className="flex items-center justify-center pt-1 text-xs">
+                  <span className="text-[#635040]">{t("auth.rememberPasswordText", "Remember your password?")}</span>{" "}
+                  <button
+                    type="button"
+                    suppressHydrationWarning
+                    disabled={isAnyPending}
+                    onClick={() => switchMode("signin")}
+                    className="ml-1 cursor-pointer font-semibold text-[#2B1F15] underline underline-offset-2 transition-colors hover:text-[#9A5B25] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {t("auth.btnSignIn", "Sign in")}
+                  </button>
+                </div>
+              </form>
+            </div>
           )}
 
+          {/* Privacy Sanctuary Guarantee */}
           <div className="flex items-start gap-2 border-t border-[#DFCFB4] pt-3.5 text-xs leading-relaxed text-[#5F4D3D]">
             <ShieldCheck
               className="mt-0.5 size-4 shrink-0 text-[#2E5D47]"

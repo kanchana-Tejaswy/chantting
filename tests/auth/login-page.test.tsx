@@ -74,17 +74,22 @@ describe("SMARAN full-screen login page (/auth)", () => {
 
   it("supports signup and forgot-password initial modes cleanly", async () => {
     const signupPage = await AuthPage({
-      searchParams: Promise.resolve({ mode: "signup" }),
+      searchParams: Promise.resolve({ mode: "signup", next: "/rooms/vrindavan" }),
     });
     const signupHtml = renderToStaticMarkup(signupPage);
     expect(signupHtml).toContain("Create your SMARAN account");
     expect(signupHtml).toContain("Continue with Google");
+    expect(signupHtml).toContain("Confirm password");
+    expect(signupHtml).toContain("Already have an account?");
+    expect(signupHtml).toContain('value="/rooms/vrindavan"');
+    expect(signupHtml).toContain('tabindex="0"');
 
     const forgotHtml = renderToStaticMarkup(
       <AuthPanel nextPath="/sadhana" initialMode="forgot" />
     );
     expect(forgotHtml).toContain("Reset your password");
     expect(forgotHtml).toContain("Send reset link");
+    expect(forgotHtml).toContain("Remember your password?");
     expect(forgotHtml).not.toContain("Continue with Google");
   });
 

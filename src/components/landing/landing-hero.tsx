@@ -133,29 +133,37 @@ export function LandingHero() {
                 </div>
               </div>
 
-              {/* Mantra Header & Sacred Lotus */}
-              <div className="mt-4 flex items-center justify-between px-1">
-                <span className="text-[11px] font-semibold tracking-widest text-[#E5C378] uppercase">
-                  Mahā-mantra · महामन्त्र
-                </span>
-                <span className="flex size-7 items-center justify-center rounded-lg border border-[#C29438]/30 bg-[#24171B] text-[#E5C378] shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-transform duration-300 hover:scale-110 hover:border-[#C29438]/60">
-                  <LotusEmblem size={15} />
-                </span>
-              </div>
-
-              {/* Sacred Chanting Verse Box */}
-              <div className="mt-2.5 w-full space-y-1.5 rounded-2xl border border-white/[0.08] bg-[#120B0E]/80 px-3.5 py-3 xs:px-4 xs:py-3.5 text-center backdrop-blur-sm transition-all duration-300 hover:border-[#C29438]/30 hover:bg-[#120B0E]/90">
-                <p className="font-devanagari text-sm xs:text-base leading-relaxed font-medium text-[#F3E2B8] drop-shadow-sm sm:text-lg">
-                  हरे कृष्ण हरे कृष्ण कृष्ण कृष्ण हरे हरे ।
-                </p>
-                <p className="font-devanagari text-sm xs:text-base leading-relaxed font-medium text-[#F3E2B8] drop-shadow-sm sm:text-lg">
-                  हरे राम हरे राम राम राम हरे हरे ॥
-                </p>
-                <p className="mt-1 font-serif text-[10px] xs:text-[11px] tracking-wider text-slate-400 italic">
-                  hare kṛṣṇa hare kṛṣṇa kṛṣṇa kṛṣṇa hare hare
+              {/* Sacred Guiding Verse: Bhagavad Gita 12.8 */}
+              <div className="mt-4 w-full space-y-3 rounded-2xl border border-white/[0.08] bg-[#120B0E]/80 px-3.5 py-4 xs:px-4 xs:py-4.5 text-center backdrop-blur-sm transition-all duration-300 hover:border-[#C29438]/30 hover:bg-[#120B0E]/90">
+                <p
+                  lang="sa"
+                  className="font-devanagari text-[15px] xs:text-base sm:text-[17px] leading-[1.8] font-medium text-[#F3E2B8] drop-shadow-sm"
+                >
+                  मय्येव मन आधत्स्व मयि बुद्धिं निवेशय।
                   <br />
-                  hare rāma hare rāma rāma rāma hare hare
+                  निवसिष्यसि मय्येव अत ऊर्ध्वं न संशयः॥
                 </p>
+
+                <p className="font-serif text-[11px] xs:text-xs leading-relaxed tracking-wide text-[#E5C378]/85 italic">
+                  Mayyeva mana ādhatsva mayi buddhiṁ niveśaya।
+                  <br />
+                  Nivasiṣyasi mayyeva ata ūrdhvaṁ na saṁśayaḥ॥
+                </p>
+
+                <p className="mx-auto max-w-sm text-xs xs:text-[13px] leading-relaxed text-slate-200/90 text-pretty">
+                  &ldquo;Fix your mind on Me and place your intellect in Me.
+                  Thereafter, you will live in Me. Of this, there is no
+                  doubt.&rdquo;
+                </p>
+
+                <div className="pt-1.5 border-t border-white/[0.06] space-y-0.5">
+                  <p className="text-[10px] font-semibold tracking-[0.2em] text-[#E5C378] uppercase">
+                    <strong>BHAGAVAD GĪTĀ</strong>
+                  </p>
+                  <p className="text-[11px] tracking-wide text-slate-400">
+                    Chapter 12 · Verse 8
+                  </p>
+                </div>
               </div>
 
               {/* Japa Bead Rhythm Indicator */}

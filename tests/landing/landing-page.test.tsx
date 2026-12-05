@@ -41,6 +41,8 @@ describe("SMARAN — Premium Landing Page Implementation", () => {
     expect(html).toContain("Fix your mind on Me and place your intellect in Me.");
     expect(html).toContain("BHAGAVAD GĪTĀ");
     expect(html).toContain("Chapter 12 · Verse 8");
+    expect(html).toContain("Purport — A. C. Bhaktivedanta Swami Prabhupada");
+    expect(html).toContain("direct, personal relationship with Krishna through devotional service (bhakti).");
     expect(html).not.toContain("हरे कृष्ण हरे कृष्ण कृष्ण कृष्ण हरे हरे");
     expect(html).toContain("Private chanting records by default");
 

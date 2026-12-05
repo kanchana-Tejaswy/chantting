@@ -144,11 +144,16 @@ export function LandingHero() {
                   निवसिष्यसि मय्येव अत ऊर्ध्वं न संशयः॥
                 </p>
 
-                <p className="font-serif text-[11px] xs:text-xs leading-relaxed tracking-wide text-[#E5C378]/85 italic">
-                  Mayyeva mana ādhatsva mayi buddhiṁ niveśaya।
+                <p className="font-serif text-[11px] xs:text-xs leading-relaxed tracking-wide text-[#D6CFC7] italic">
+                  Mayyeva mana ādhatsva mayi buddhiṁ niveśaya |
                   <br />
-                  Nivasiṣyasi mayyeva ata ūrdhvaṁ na saṁśayaḥ॥
+                  Nivasiṣyasi mayyeva ata ūrdhvaṁ na saṁśayaḥ ||
                 </p>
+
+                <div
+                  aria-hidden="true"
+                  className="mx-auto h-px w-20 bg-[#C29438]/30"
+                />
 
                 <p className="mx-auto max-w-sm text-xs xs:text-[13px] leading-relaxed text-slate-200/90 text-pretty">
                   &ldquo;Fix your mind on Me and place your intellect in Me.
@@ -157,10 +162,10 @@ export function LandingHero() {
                 </p>
 
                 <div className="pt-1.5 border-t border-white/[0.06] space-y-0.5">
-                  <p className="text-[10px] font-semibold tracking-[0.2em] text-[#E5C378] uppercase">
+                  <p className="text-xs font-semibold tracking-[0.2em] text-[#E5C378] uppercase">
                     <strong>BHAGAVAD GĪTĀ</strong>
                   </p>
-                  <p className="text-[11px] tracking-wide text-slate-400">
+                  <p className="text-xs tracking-wide text-slate-300">
                     Chapter 12 · Verse 8
                   </p>
                 </div>

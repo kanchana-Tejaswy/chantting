@@ -36,7 +36,8 @@ describe("SMARAN — Premium Landing Page Implementation", () => {
     expect(html).toContain("Explore SMARAN");
     expect(html).toContain("मय्येव मन आधत्स्व मयि बुद्धिं निवेशय।");
     expect(html).toContain("निवसिष्यसि मय्येव अत ऊर्ध्वं न संशयः॥");
-    expect(html).toContain("Mayyeva mana ādhatsva mayi buddhiṁ niveśaya।");
+    expect(html).toContain("Mayyeva mana ādhatsva mayi buddhiṁ niveśaya |");
+    expect(html).toContain("Nivasiṣyasi mayyeva ata ūrdhvaṁ na saṁśayaḥ ||");
     expect(html).toContain("Fix your mind on Me and place your intellect in Me.");
     expect(html).toContain("BHAGAVAD GĪTĀ");
     expect(html).toContain("Chapter 12 · Verse 8");

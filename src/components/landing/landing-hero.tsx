@@ -172,19 +172,14 @@ export function LandingHero() {
 
                 <div className="pt-3 border-t border-white/[0.06] space-y-1.5 text-left">
                   <p className="text-[11px] font-semibold tracking-wide text-[#E5C378]/90">
-                    Purport — A. C. Bhaktivedanta Swami Prabhupada
+                    Essence — Srila Prabhupada
                   </p>
                   <p className="text-[11px] xs:text-xs leading-relaxed text-[#D6CFC7]/90 text-pretty">
-                    &ldquo;Living in Krishna&rdquo; does not mean merging into a
-                    formless light or losing your identity—it means living in a
-                    direct, personal relationship with Krishna through
-                    devotional service (bhakti).
-                  </p>
-                  <p className="text-[11px] xs:text-xs leading-relaxed text-[#D6CFC7]/90 text-pretty">
-                    When you constantly remember Krishna and engage your
-                    intelligence in His service, you live spiritually with Him
-                    right now, even while in this world, and return to His
-                    eternal abode.
+                    &ldquo;Living in Krishna&rdquo; means cultivating a direct,
+                    loving relationship with Him—not losing your identity in a
+                    formless light. Through constant remembrance and devotional
+                    service (bhakti), you live with Krishna spiritually right
+                    now and return to His eternal abode.
                   </p>
                 </div>
               </div>

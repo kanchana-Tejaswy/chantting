@@ -164,9 +164,14 @@ export function LandingFooter() {
             &copy; 2026 SMARAN. Non-profit devotional platform dedicated to Sri
             Krishna.
           </p>
-          <p className="text-[11px] text-[#F3E2B8]/70">
-            Dedicated with devotion for Vaishnavas and practitioners worldwide.
-          </p>
+          <div className="flex flex-col items-center gap-1 sm:items-end">
+            <p className="text-[11px] text-[#F3E2B8]/70">
+              Dedicated with devotion for Vaishnavas and practitioners worldwide.
+            </p>
+            <p className="text-[11px] text-slate-400">
+              Developed by Tejaswy Kanchana.
+            </p>
+          </div>
         </div>
       </div>
     </footer>

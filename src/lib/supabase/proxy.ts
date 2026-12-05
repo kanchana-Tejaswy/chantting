@@ -66,6 +66,20 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
 
+  // Defense-in-depth: if Supabase falls back to `/?code=...` (Site URL root),
+  // forward the PKCE code to `/auth/callback` so the session is exchanged and
+  // the user lands directly on `/sadhana` without seeing the landing page again.
+  if (pathname === "/" && request.nextUrl.searchParams.has("code")) {
+    const callbackUrl = new URL("/auth/callback", request.url);
+    request.nextUrl.searchParams.forEach((value, key) => {
+      callbackUrl.searchParams.set(key, value);
+    });
+    if (!callbackUrl.searchParams.has("next")) {
+      callbackUrl.searchParams.set("next", "/sadhana");
+    }
+    return NextResponse.redirect(callbackUrl);
+  }
+
   if (!isAuthenticated && isProtectedRoute(pathname)) {
     const loginUrl = new URL(
       buildAuthRedirectPath(pathname, search),

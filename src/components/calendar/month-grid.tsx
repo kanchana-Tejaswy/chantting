@@ -28,6 +28,13 @@ interface MonthGridProps {
   filter: "all" | "ekadashi" | "festivals" | "satsang" | "sadhana";
 }
 
+function formatConciseTithi(day: CalendarDay): string {
+  if (day.tithiNumber === 15 || day.tithiName.includes("/")) {
+    return day.paksha === "shukla" ? "Purnima" : "Amavasya";
+  }
+  return day.tithiName;
+}
+
 export function MonthGrid({ days, onSelectDay, filter }: MonthGridProps) {
   function doesDayMatchFilter(day: CalendarDay): boolean {
     if (filter === "all") return true;
@@ -56,11 +63,12 @@ export function MonthGrid({ days, onSelectDay, filter }: MonthGridProps) {
       </div>
 
       {/* Days Grid */}
-      <div className="grid grid-cols-7 auto-rows-fr gap-px bg-sandalwood-border/50">
+      <div className="grid grid-cols-7 auto-rows-fr gap-px bg-[#EFEAE0]">
         {days.map((day) => {
           const matches = doesDayMatchFilter(day);
           const hasFestivals = day.festivals.length > 0;
           const primaryFest = day.festivals[0];
+          const conciseTithi = formatConciseTithi(day);
 
           return (
             <button
@@ -68,9 +76,12 @@ export function MonthGrid({ days, onSelectDay, filter }: MonthGridProps) {
               key={day.date}
               onClick={() => onSelectDay(day)}
               className={cn(
-                "group relative flex min-h-[88px] sm:min-h-[126px] lg:min-h-[136px] flex-col justify-between p-2 sm:p-3 text-start transition-all duration-150 cursor-pointer focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-antique",
-                day.isCurrentMonth ? "bg-white hover:bg-linen/90" : "bg-[#F7F2E6]/75 text-ink/40 hover:bg-[#F2ECE0]",
-                day.isToday && "ring-2 ring-inset ring-gold-antique/85 bg-gradient-to-b from-white to-[#FDF8EE] shadow-inner",
+                "group relative flex min-h-[88px] sm:min-h-[126px] lg:min-h-[136px] flex-col justify-between p-2 sm:p-3 text-start transition-colors duration-150 ease-out cursor-pointer focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C29438]",
+                day.isCurrentMonth
+                  ? "bg-white hover:bg-[#FAF7F0]"
+                  : "bg-[#F8F5EE] text-ink/45 hover:bg-[#F3EFE6]",
+                day.isToday &&
+                  "ring-[1.5px] ring-inset ring-[#C29438]/80 bg-[#FCF9F2] hover:bg-[#FAF5E8]",
                 !matches && "opacity-35 hover:opacity-100"
               )}
             >
@@ -80,12 +91,12 @@ export function MonthGrid({ days, onSelectDay, filter }: MonthGridProps) {
                   className={cn(
                     "inline-flex size-6 sm:size-7 items-center justify-center rounded-full text-xs sm:text-sm font-bold tabular-nums transition-colors",
                     day.isToday
-                      ? "bg-krishna-midnight text-gold-antique shadow-2xs font-extrabold"
+                      ? "bg-[#5C1D2B] text-[#F3E2B8] shadow-2xs"
                       : day.isEkadashi
-                      ? "bg-saffron-dye text-white shadow-2xs"
-                      : day.isCurrentMonth
-                      ? "text-ink group-hover:text-peacock-deep"
-                      : "text-ink-muted/60"
+                        ? "border border-[#E5C5CC] bg-[#F9ECEE] text-[#6E1F32]"
+                        : day.isCurrentMonth
+                          ? "text-ink group-hover:text-[#5C1D2B]"
+                          : "text-ink-muted/65"
                   )}
                 >
                   {day.dayOfMonth}
@@ -93,22 +104,25 @@ export function MonthGrid({ days, onSelectDay, filter }: MonthGridProps) {
 
                 <span
                   className={cn(
-                    "hidden sm:inline-block max-w-[84px] truncate rounded px-1.5 py-0.5 text-[10px] font-medium tracking-tight",
+                    "hidden sm:inline-block max-w-[92px] truncate rounded px-1.5 py-0.5 text-[10px] font-medium tracking-tight",
                     day.isEkadashi
-                      ? "bg-saffron-dye/15 text-kumkum font-semibold"
-                      : "text-ink-muted/80"
+                      ? "bg-[#FDF3F5] text-[#6E1F32] font-semibold"
+                      : "text-ink-muted/85"
                   )}
-                  title={`${day.tithiName} (${day.tithiDevanagari})`}
+                  title={`${conciseTithi} (${day.tithiDevanagari})`}
                 >
-                  {day.tithiName}
+                  {conciseTithi}
                 </span>
               </div>
 
               {/* Day Cell Middle: Festival & Event Badges */}
               <div className="my-1.5 sm:my-2 flex-1 space-y-1.5">
                 {day.isEkadashi && (
-                  <span className="flex items-center gap-1 rounded-[6px] bg-saffron-dye/15 border border-saffron-dye/30 px-2 py-0.5 sm:py-1 text-[10px] font-semibold text-kumkum leading-tight">
-                    <Flame className="size-2.5 shrink-0 text-saffron-dye fill-saffron-dye" aria-hidden="true" />
+                  <span
+                    title={primaryFest?.title ?? "Ekadashi"}
+                    className="flex items-center gap-1 rounded-[6px] border border-[#E8C8CF] bg-[#FDF3F5] px-2 py-0.5 sm:py-1 text-[10px] font-semibold text-[#6E1F32] leading-tight"
+                  >
+                    <Flame className="size-2.5 shrink-0 text-[#9E364C] fill-[#9E364C]/20" aria-hidden="true" />
                     <span className="truncate">
                       {primaryFest?.title ? primaryFest.title.replace(/Ekadashi.*/, "") : "Ekadashi"}
                     </span>
@@ -116,8 +130,11 @@ export function MonthGrid({ days, onSelectDay, filter }: MonthGridProps) {
                 )}
 
                 {hasFestivals && !day.isEkadashi && primaryFest && (
-                  <span className="flex items-center gap-1 rounded-[6px] bg-gold-antique/15 border border-gold-antique/30 px-2 py-0.5 sm:py-1 text-[10px] font-medium text-gold-ink leading-tight">
-                    <Sparkles className="size-2.5 shrink-0 text-gold-antique" aria-hidden="true" />
+                  <span
+                    title={primaryFest.title}
+                    className="flex items-center gap-1 rounded-[6px] border border-[#E8D5A7] bg-[#FCF6E8] px-2 py-0.5 sm:py-1 text-[10px] font-medium text-[#7A5416] leading-tight"
+                  >
+                    <Sparkles className="size-2.5 shrink-0 text-[#C29438]" aria-hidden="true" />
                     <span className="truncate">{primaryFest.title}</span>
                   </span>
                 )}

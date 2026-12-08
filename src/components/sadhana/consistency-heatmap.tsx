@@ -52,19 +52,19 @@ const WEEKDAY_LABELS = ["Sun", "", "Tue", "", "Thu", "", "Sat"] as const;
 function getCellClass(status: HeatmapCellStatus): string {
   switch (status) {
     case "future":
-      return "border border-sandalwood-border/30 bg-paper/30 opacity-30 cursor-not-allowed";
+      return "border border-[#ECE7DC]/60 bg-[#F7F4EC]/50 opacity-35 cursor-not-allowed";
     case "missing_data":
-      return "border border-dashed border-sandalwood-strong/60 bg-transparent hover:border-gold-antique hover:bg-gold-wash/40";
+      return "border border-[#E8E2D5] bg-[#F3EFE6] hover:border-[#C29438]/60 hover:bg-[#EBE4D4] hover:scale-110";
     case "zero_activity":
-      return "border border-[#A89F91] bg-[#DFD9CE] hover:border-krishna-midnight hover:scale-110 shadow-2xs";
+      return "border border-[#DDD6C8] bg-[#E7E2D8] hover:border-[#7A2638]/50 hover:scale-110";
     case "partial_low":
-      return "border border-[#F59E0B] bg-[#FEF08A] hover:border-[#D97706] hover:scale-110 shadow-2xs";
+      return "border border-[#F0C869] bg-[#FCE8B2] hover:border-[#B45309] hover:scale-110";
     case "partial_medium":
-      return "border border-[#D97706] bg-[#FBBF24] hover:border-[#B45309] hover:scale-110 shadow-2xs";
+      return "border border-[#D99526] bg-[#F5B942] hover:border-[#92400E] hover:scale-110";
     case "partial_high":
-      return "border border-[#B45309] bg-[#F59E0B] hover:border-krishna-midnight hover:scale-110 shadow-2xs";
+      return "border border-[#B45309] bg-[#D97724] hover:border-[#7A2638] hover:scale-110";
     case "target_met":
-      return "border border-peacock-ink bg-peacock-green hover:border-krishna-midnight hover:scale-110 shadow-xs";
+      return "border border-[#4A1220] bg-[#6E1F32] hover:border-[#2B0912] hover:scale-110 shadow-[0_0_6px_rgba(110,31,50,0.28)]";
   }
 }
 
@@ -77,6 +77,22 @@ function describeCellAria(cell: HeatmapDayCell): string {
   return `${cell.date}: ${cell.completedRounds} of ${cell.effectiveTarget} rounds${
     cell.targetMet ? " (target met)" : ""
   }`;
+}
+
+function formatShortHoverDate(isoDate: string): string {
+  try {
+    const [y, m, d] = isoDate.split("-").map(Number);
+    if (!y || !m || !d) return isoDate;
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  } catch {
+    return isoDate;
+  }
 }
 
 function formatReadableDate(isoDate: string): string {
@@ -120,15 +136,25 @@ export function ConsistencyHeatmap({
   const [detailError, setDetailError] = React.useState<string | null>(null);
   const [showGuide, setShowGuide] = React.useState(false);
   const [selectedCell, setSelectedCell] = React.useState<HeatmapDayCell | null>(null);
+  const [hoveredCell, setHoveredCell] = React.useState<HeatmapDayCell | null>(null);
+  const [viewRange, setViewRange] = React.useState<"full" | "90d">("full");
 
   const scrollContainerRef = React.useRef<HTMLDivElement>(null);
   const todayButtonRef = React.useRef<HTMLButtonElement | null>(null);
+  const cellButtonRefs = React.useRef<Map<string, HTMLButtonElement>>(new Map());
+
+  const displayedWeeks = React.useMemo(() => {
+    if (viewRange === "90d" && weeks.length > 13) {
+      return weeks.slice(-13);
+    }
+    return weeks;
+  }, [viewRange, weeks]);
 
   // Month header alignments
   const monthHeaders = React.useMemo(() => {
     const labels: { weekIndex: number; label: string }[] = [];
     let lastMonth = -1;
-    for (const week of weeks) {
+    for (const week of displayedWeeks) {
       const firstCell = week.days.find((d) => d !== null);
       if (firstCell && firstCell.month !== lastMonth) {
         labels.push({
@@ -139,7 +165,7 @@ export function ConsistencyHeatmap({
       }
     }
     return labels;
-  }, [weeks]);
+  }, [displayedWeeks]);
 
   // Year summary metrics for quick understanding
   const yearSummary = React.useMemo(() => {
@@ -230,6 +256,33 @@ export function ConsistencyHeatmap({
     }
   };
 
+  const handleGridKeyDown = React.useCallback(
+    (e: React.KeyboardEvent<HTMLButtonElement>, weekPos: number, dayIdx: number) => {
+      let nextWeek = weekPos;
+      let nextDay = dayIdx;
+      if (e.key === "ArrowRight") nextWeek += 1;
+      else if (e.key === "ArrowLeft") nextWeek -= 1;
+      else if (e.key === "ArrowDown") nextDay += 1;
+      else if (e.key === "ArrowUp") nextDay -= 1;
+      else return;
+
+      e.preventDefault();
+      if (nextDay < 0) {
+        nextDay = 6;
+        nextWeek -= 1;
+      } else if (nextDay > 6) {
+        nextDay = 0;
+        nextWeek += 1;
+      }
+      const targetWeek = displayedWeeks[nextWeek];
+      const targetCell = targetWeek?.days[nextDay];
+      if (targetCell && targetCell.status !== "future") {
+        cellButtonRefs.current.get(targetCell.date)?.focus();
+      }
+    },
+    [displayedWeeks]
+  );
+
   const handleSelectDate = async (cell: HeatmapDayCell) => {
     if (cell.status === "future") return;
     setSelectedCell(cell);
@@ -292,35 +345,69 @@ export function ConsistencyHeatmap({
             </CardDescription>
           </div>
 
-          {/* Navigation Controls */}
+          {/* Navigation Controls: Single clean horizontal row */}
           <div className="flex flex-wrap items-center gap-2">
+            {/* View Range Toggle */}
+            <div
+              role="group"
+              aria-label="Calendar range view"
+              className="inline-flex items-center rounded-xl border border-[#E5DEC9] bg-[#F3EFE6] p-0.5 text-xs"
+            >
+              <button
+                type="button"
+                onClick={() => setViewRange("full")}
+                aria-pressed={viewRange === "full"}
+                className={cn(
+                  "rounded-[9px] px-2.5 py-1 font-medium transition-all duration-150 cursor-pointer",
+                  viewRange === "full"
+                    ? "bg-paper text-ink shadow-2xs"
+                    : "text-ink-muted hover:text-ink"
+                )}
+              >
+                Full Year
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewRange("90d")}
+                aria-pressed={viewRange === "90d"}
+                className={cn(
+                  "rounded-[9px] px-2.5 py-1 font-medium transition-all duration-150 cursor-pointer",
+                  viewRange === "90d"
+                    ? "bg-paper text-ink shadow-2xs"
+                    : "text-ink-muted hover:text-ink"
+                )}
+              >
+                Last 90 Days
+              </button>
+            </div>
+
             {selectedYear === currentYear && (
               <button
                 type="button"
                 onClick={handleScrollToToday}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-gold-border/80 bg-paper hover:bg-gold-wash/50 px-2.5 py-1.5 text-xs font-semibold text-gold-ink shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] hover:bg-gold-wash/50 hover:border-[#C29438]/60 px-3 text-xs font-medium text-ink shadow-2xs transition-all duration-150 active:scale-[0.98] cursor-pointer"
                 title="Scroll directly to today's date"
               >
-                <Flame className="size-3.5 text-gold-antique" />
+                <Flame className="size-3.5 text-[#7A2638]" />
                 <span>Jump to Today</span>
               </button>
             )}
 
-            <div className="flex items-center gap-1 rounded-xl border border-sandalwood-border/80 bg-paper p-1 shadow-2xs">
+            <div className="inline-flex items-center gap-0.5 rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-0.5 shadow-2xs">
               <Link
                 href={`${baseHref}?year=${selectedYear - 1}`}
                 aria-label={`View year ${selectedYear - 1}`}
                 className={buttonStyles({
                   variant: "ghost",
                   size: "sm",
-                  className: "h-8 px-2 text-xs text-ink-muted hover:text-ink",
+                  className: "h-7 px-2 text-xs text-ink-muted hover:bg-paper hover:text-ink rounded-[9px]",
                 })}
               >
                 <ChevronLeft className="size-3.5" aria-hidden={true} />
-                <span>{selectedYear - 1}</span>
+                <span className="tabular-nums">{selectedYear - 1}</span>
               </Link>
 
-              <span className="min-w-14 text-center text-xs font-bold text-ink tabular-nums">
+              <span className="min-w-12 rounded-[9px] bg-paper px-2 py-1 text-center text-xs font-semibold text-ink tabular-nums shadow-2xs">
                 {selectedYear}
               </span>
 
@@ -331,16 +418,16 @@ export function ConsistencyHeatmap({
                   className={buttonStyles({
                     variant: "ghost",
                     size: "sm",
-                    className: "h-8 px-2 text-xs text-ink-muted hover:text-ink",
+                    className: "h-7 px-2 text-xs text-ink-muted hover:bg-paper hover:text-ink rounded-[9px]",
                   })}
                 >
-                  <span>{selectedYear + 1}</span>
+                  <span className="tabular-nums">{selectedYear + 1}</span>
                   <ChevronRight className="size-3.5" aria-hidden={true} />
                 </Link>
               ) : (
                 <span
                   aria-disabled="true"
-                  className="inline-flex h-8 items-center gap-1 px-2 text-xs text-ink-muted/40 cursor-not-allowed"
+                  className="inline-flex h-7 items-center gap-0.5 px-2 text-xs text-ink-muted/40 cursor-not-allowed tabular-nums"
                 >
                   <span>{selectedYear + 1}</span>
                   <ChevronRight className="size-3.5" aria-hidden={true} />
@@ -370,8 +457,8 @@ export function ConsistencyHeatmap({
 
                   {/* 4 Interactive Visual Tiles Explained */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1.5">
-                    <div className="flex items-center gap-2.5 rounded-xl border border-sandalwood-border/60 bg-paper p-2.5 shadow-2xs">
-                      <span className="size-4 rounded-[4px] border border-dashed border-sandalwood-strong/60 bg-transparent shrink-0" />
+                    <div className="flex items-center gap-2.5 rounded-xl border border-[#E5DEC9] bg-paper p-2.5 shadow-2xs">
+                      <span className="size-4 rounded-[4px] border border-[#E8E2D5] bg-[#F3EFE6] shrink-0" />
                       <div>
                         <span className="block font-semibold text-ink">1. Unrecorded Day</span>
                         <span className="text-[11px] text-ink-muted leading-tight block">
@@ -380,36 +467,36 @@ export function ConsistencyHeatmap({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2.5 rounded-xl border border-sandalwood-border/60 bg-paper p-2.5 shadow-2xs">
-                      <span className="flex size-4 items-center justify-center rounded-[4px] border border-[#A89F91] bg-[#DFD9CE] shrink-0">
-                        <span className="h-[2px] w-2 rounded-full bg-[#6B6357]" />
+                    <div className="flex items-center gap-2.5 rounded-xl border border-[#E5DEC9] bg-paper p-2.5 shadow-2xs">
+                      <span className="flex size-4 items-center justify-center rounded-[4px] border border-[#DDD6C8] bg-[#E7E2D8] shrink-0">
+                        <span className="size-1 rounded-full bg-[#9C9283]" />
                       </span>
                       <div>
                         <span className="block font-semibold text-ink">2. Rest Day (0 rounds recorded)</span>
                         <span className="text-[11px] text-ink-muted leading-tight block">
-                          Muted ash-stone tile with dash · 0 rounds logged.
+                          Warm-stone tile with dot · 0 rounds logged.
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2.5 rounded-xl border border-gold-border/80 bg-paper p-2.5 shadow-2xs">
-                      <span className="size-4 rounded-[4px] border border-[#D97706] bg-[#FBBF24] shadow-2xs shrink-0" />
+                    <div className="flex items-center gap-2.5 rounded-xl border border-[#F0C869]/80 bg-paper p-2.5 shadow-2xs">
+                      <span className="size-4 rounded-[4px] border border-[#D99526] bg-[#F5B942] shadow-2xs shrink-0" />
                       <div>
                         <span className="block font-semibold text-amber-900">3. Partial intensity (Active)</span>
                         <span className="text-[11px] text-ink-muted leading-tight block">
-                          Radiant saffron gold · Chanted 1+ rounds!
+                          Warm saffron-to-amber · Chanted 1+ rounds!
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2.5 rounded-xl border border-peacock-ink/30 bg-paper p-2.5 shadow-2xs">
-                      <span className="flex size-4 items-center justify-center rounded-[4px] border border-peacock-ink bg-peacock-green shrink-0">
-                        <span className="size-1 rounded-full bg-gold-antique" />
+                    <div className="flex items-center gap-2.5 rounded-xl border border-[#6E1F32]/30 bg-paper p-2.5 shadow-2xs">
+                      <span className="flex size-4 items-center justify-center rounded-[4px] border border-[#4A1220] bg-[#6E1F32] shrink-0">
+                        <span className="size-1 rounded-full bg-[#E5C378]" />
                       </span>
                       <div>
-                        <span className="block font-semibold text-peacock-deep">4. Target Fulfilled!</span>
+                        <span className="block font-semibold text-[#6E1F32]">4. Target Fulfilled!</span>
                         <span className="text-[11px] text-ink-muted leading-tight block">
-                          Your full daily round commitment met 🌸
+                          Your full daily round commitment met.
                         </span>
                       </div>
                     </div>
@@ -420,44 +507,48 @@ export function ConsistencyHeatmap({
           )}
 
           {/* Quick Year Summary Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="rounded-xl border border-sandalwood-border/60 bg-paper/60 p-3">
-              <span className="block text-xs font-medium text-ink-muted">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="relative rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-3.5 sm:p-4 transition-colors hover:border-[#D5C9AE]">
+              <CalendarDays className="absolute top-3.5 right-3.5 size-4 text-ink-muted/45" aria-hidden={true} />
+              <span className="block text-[11px] font-medium tracking-wide text-ink-muted uppercase">
                 Active Days
               </span>
-              <span className="mt-0.5 block text-lg font-bold text-ink tabular-nums">
+              <span className="mt-1.5 block text-2xl font-bold tracking-tight text-ink tabular-nums">
                 {yearSummary.activeDays}
-                <span className="text-xs font-normal text-ink-muted ml-1">days</span>
+                <span className="text-xs font-normal text-ink-muted ml-1.5">days</span>
               </span>
             </div>
 
-            <div className="rounded-xl border border-sandalwood-border/60 bg-paper/60 p-3">
-              <span className="block text-xs font-medium text-ink-muted">
+            <div className="relative rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-3.5 sm:p-4 transition-colors hover:border-[#D5C9AE]">
+              <Flame className="absolute top-3.5 right-3.5 size-4 text-ink-muted/45" aria-hidden={true} />
+              <span className="block text-[11px] font-medium tracking-wide text-ink-muted uppercase">
                 Rounds Offered
               </span>
-              <span className="mt-0.5 block text-lg font-bold text-gold-ink tabular-nums">
+              <span className="mt-1.5 block text-2xl font-bold tracking-tight text-ink tabular-nums">
                 {yearSummary.totalRounds.toLocaleString()}
-                <span className="text-xs font-normal text-ink-muted ml-1">rounds</span>
+                <span className="text-xs font-normal text-ink-muted ml-1.5">rounds</span>
               </span>
             </div>
 
-            <div className="rounded-xl border border-sandalwood-border/60 bg-paper/60 p-3">
-              <span className="block text-xs font-medium text-ink-muted">
+            <div className="relative rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-3.5 sm:p-4 transition-colors hover:border-[#D5C9AE]">
+              <CheckCircle2 className="absolute top-3.5 right-3.5 size-4 text-ink-muted/45" aria-hidden={true} />
+              <span className="block text-[11px] font-medium tracking-wide text-ink-muted uppercase">
                 Targets Fulfilled
               </span>
-              <span className="mt-0.5 block text-lg font-bold text-peacock-deep tabular-nums">
+              <span className="mt-1.5 block text-2xl font-bold tracking-tight text-[#6E1F32] tabular-nums">
                 {yearSummary.targetMetDays}
-                <span className="text-xs font-normal text-ink-muted ml-1">days met</span>
+                <span className="text-xs font-normal text-ink-muted ml-1.5">days met</span>
               </span>
             </div>
 
-            <div className="rounded-xl border border-sandalwood-border/60 bg-paper/60 p-3">
-              <span className="block text-xs font-medium text-ink-muted">
+            <div className="relative rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-3.5 sm:p-4 transition-colors hover:border-[#D5C9AE]">
+              <History className="absolute top-3.5 right-3.5 size-4 text-ink-muted/45" aria-hidden={true} />
+              <span className="block text-[11px] font-medium tracking-wide text-ink-muted uppercase">
                 Days Recorded
               </span>
-              <span className="mt-0.5 block text-lg font-bold text-ink tabular-nums">
+              <span className="mt-1.5 block text-2xl font-bold tracking-tight text-ink tabular-nums">
                 {yearSummary.recordedDays}
-                <span className="text-xs font-normal text-ink-muted ml-1">in {selectedYear}</span>
+                <span className="text-xs font-normal text-ink-muted ml-1.5">in {selectedYear}</span>
               </span>
             </div>
           </div>
@@ -520,20 +611,60 @@ export function ConsistencyHeatmap({
               </div>
             )}
 
-            {/* Quick Month Jump Strip for Mobile & Touch Devices */}
-            <div className="mb-2.5 flex items-center gap-1 overflow-x-auto pb-1 text-[11px] font-medium scrollbar-none sm:hidden">
-              <span className="shrink-0 text-[10px] font-semibold uppercase text-ink-muted pr-1">Jump:</span>
-              {MONTH_ABBR.map((m, idx) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => handleScrollToMonth(idx)}
-                  className="shrink-0 rounded-lg border border-sandalwood-border/70 bg-paper/90 px-2 py-1 text-[11px] font-semibold text-ink-muted hover:text-ink active:scale-95 transition-all shadow-2xs touch-manipulation"
+            {/* Floating Rich Hover Tooltip Bar */}
+            {hoveredCell && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="pointer-events-none mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] px-3 py-1.5 text-xs shadow-xs transition-all duration-150"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-ink">
+                    {formatShortHoverDate(hoveredCell.date)}
+                  </span>
+                  <span className="text-ink-muted">·</span>
+                  <span className="tabular-nums text-ink-muted">
+                    {hoveredCell.status === "missing_data"
+                      ? "No record"
+                      : `${hoveredCell.completedRounds} / ${hoveredCell.effectiveTarget} rounds`}
+                  </span>
+                </div>
+                <Badge
+                  variant={hoveredCell.targetMet ? "gold" : "neutral"}
+                  className={cn(
+                    "text-[10px] py-0 px-2",
+                    hoveredCell.targetMet && "border-[#4A1220]/30 bg-[#6E1F32] text-[#F3E2B8]"
+                  )}
                 >
-                  {m}
-                </button>
-              ))}
-            </div>
+                  {hoveredCell.status === "future"
+                    ? "Upcoming"
+                    : hoveredCell.status === "missing_data"
+                      ? "Unrecorded"
+                      : hoveredCell.status === "zero_activity"
+                        ? "Rest day"
+                        : hoveredCell.targetMet
+                          ? "Target met"
+                          : "In progress"}
+                </Badge>
+              </div>
+            )}
+
+            {/* Quick Month Jump Strip for Mobile & Touch Devices */}
+            {viewRange === "full" && (
+              <div className="mb-2.5 flex items-center gap-1 overflow-x-auto pb-1 text-[11px] font-medium scrollbar-none sm:hidden">
+                <span className="shrink-0 text-[10px] font-semibold uppercase text-ink-muted pr-1">Jump:</span>
+                {MONTH_ABBR.map((m, idx) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => handleScrollToMonth(idx)}
+                    className="shrink-0 rounded-lg border border-[#E5DEC9] bg-[#FAF8F3] px-2 py-1 text-[11px] font-semibold text-ink-muted hover:text-ink active:scale-95 transition-all shadow-2xs touch-manipulation"
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Scrollable Annual Heatmap Matrix */}
             <div
@@ -546,10 +677,10 @@ export function ConsistencyHeatmap({
                   <div
                     className="grid gap-1"
                     style={{
-                      gridTemplateColumns: `repeat(${weeks.length}, 14px)`,
+                      gridTemplateColumns: `repeat(${displayedWeeks.length}, 14px)`,
                     }}
                   >
-                    {weeks.map((w) => {
+                    {displayedWeeks.map((w) => {
                       const match = monthHeaders.find(
                         (m) => m.weekIndex === w.weekIndex
                       );
@@ -558,14 +689,14 @@ export function ConsistencyHeatmap({
                       return (
                         <div key={w.weekIndex} className="relative flex flex-col items-center">
                           {match && (
-                            <span className="text-[10px] font-semibold text-ink-muted">
+                            <span className="text-[10px] font-semibold text-ink-muted whitespace-nowrap">
                               {match.label}
                             </span>
                           )}
                           {hasToday && (
                             <span
                               title="Today"
-                              className="absolute -top-3.5 text-[9px] font-bold text-gold-ink uppercase tracking-wider"
+                              className="absolute -top-3.5 text-[9px] font-bold text-[#7A2638] uppercase tracking-wider"
                             >
                               ▼
                             </span>
@@ -576,9 +707,9 @@ export function ConsistencyHeatmap({
                   </div>
                 </div>
 
-                {/* Weekday Labels + Week Columns */}
+                {/* Sticky Weekday Labels + Week Columns */}
                 <div className="flex gap-1.5">
-                  <div className="grid w-7 shrink-0 grid-rows-7 gap-1 text-[10px] text-ink-muted font-medium">
+                  <div className="sticky left-0 z-10 grid w-7 shrink-0 grid-rows-7 gap-1 bg-paper/95 pr-1 text-[10px] text-ink-muted font-medium backdrop-blur-xs">
                     {WEEKDAY_LABELS.map((lbl, idx) => (
                       <span key={idx} className="flex h-3.5 items-center">
                         {lbl}
@@ -589,10 +720,10 @@ export function ConsistencyHeatmap({
                   <div
                     className="grid gap-1"
                     style={{
-                      gridTemplateColumns: `repeat(${weeks.length}, 14px)`,
+                      gridTemplateColumns: `repeat(${displayedWeeks.length}, 14px)`,
                     }}
                   >
-                    {weeks.map((week) => (
+                    {displayedWeeks.map((week, weekPos) => (
                       <div key={week.weekIndex} className="grid grid-rows-7 gap-1">
                         {week.days.map((cell, dayIdx) => {
                           if (!cell) {
@@ -612,30 +743,43 @@ export function ConsistencyHeatmap({
                             <button
                               key={cell.date}
                               type="button"
-                              ref={isToday ? todayButtonRef : undefined}
+                              ref={(el) => {
+                                if (isToday) todayButtonRef.current = el;
+                                if (el) {
+                                  cellButtonRefs.current.set(cell.date, el);
+                                } else {
+                                  cellButtonRefs.current.delete(cell.date);
+                                }
+                              }}
                               disabled={cell.status === "future"}
                               onClick={() => void handleSelectDate(cell)}
+                              onMouseEnter={() => setHoveredCell(cell)}
+                              onMouseLeave={() => setHoveredCell((prev) => (prev?.date === cell.date ? null : prev))}
+                              onFocus={() => setHoveredCell(cell)}
+                              onBlur={() => setHoveredCell((prev) => (prev?.date === cell.date ? null : prev))}
+                              onKeyDown={(e) => handleGridKeyDown(e, weekPos, dayIdx)}
                               aria-label={describeCellAria(cell)}
                               aria-pressed={isSelected}
                               className={cn(
-                                "relative flex size-3.5 cursor-pointer items-center justify-center rounded-[3px] transition-all duration-150 focus:outline-none touch-manipulation after:absolute after:-inset-1 after:content-['']",
+                                "relative flex size-3.5 cursor-pointer items-center justify-center rounded-[3px] transition-all duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C29438] focus-visible:ring-offset-1 focus-visible:scale-110 touch-manipulation after:absolute after:-inset-1 after:content-['']",
                                 getCellClass(cell.status),
                                 isToday &&
-                                  "ring-2 ring-gold-antique ring-offset-1 ring-offset-paper z-10 scale-105",
+                                  !isSelected &&
+                                  "ring-2 ring-[#C29438] ring-offset-1 ring-offset-paper z-10",
                                 isSelected &&
-                                  "ring-2 ring-krishna-midnight ring-offset-1 ring-offset-paper z-20 scale-110 shadow-sm"
+                                  "ring-2 ring-[#7A2638] ring-offset-2 ring-offset-paper z-20 scale-110 shadow-xs"
                               )}
                             >
                               {cell.status === "zero_activity" && (
                                 <span
                                   aria-hidden="true"
-                                  className="h-[2px] w-1.5 rounded-full bg-[#6B6357]"
+                                  className="size-1 rounded-full bg-[#9C9283]"
                                 />
                               )}
                               {cell.status === "target_met" && (
                                 <span
                                   aria-hidden="true"
-                                  className="size-1 rounded-full bg-gold-antique shadow-2xs"
+                                  className="size-1 rounded-full bg-[#E5C378]"
                                 />
                               )}
                             </button>
@@ -654,40 +798,35 @@ export function ConsistencyHeatmap({
             </p>
           </div>
 
-          {/* Explicit Accessible Legend with Beginner Guidance */}
-          <div className="flex flex-wrap items-center justify-between gap-y-3 border-t border-sandalwood-border/60 pt-4 text-xs text-ink-muted">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {/* Single-Row Scannable Legend Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-t border-[#E5DEC9] pt-4 text-xs text-ink-muted">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
               <span className="inline-flex items-center gap-1.5" title="Dates before registration or days with no records">
-                <span className="inline-block size-3.5 rounded-[3px] border border-dashed border-sandalwood-strong/60 bg-transparent" />
+                <span className="inline-block size-3.5 rounded-[3px] border border-[#E8E2D5] bg-[#F3EFE6]" />
                 <span>No record (missing / pre-join)</span>
               </span>
 
               <span className="inline-flex items-center gap-1.5" title="Day was opened but 0 rounds were completed">
-                <span className="inline-flex size-3.5 items-center justify-center rounded-[3px] border border-[#A89F91] bg-[#DFD9CE] shadow-2xs">
-                  <span className="h-[2px] w-1.5 rounded-full bg-[#6B6357]" />
+                <span className="inline-flex size-3.5 items-center justify-center rounded-[3px] border border-[#DDD6C8] bg-[#E7E2D8]">
+                  <span className="size-1 rounded-full bg-[#9C9283]" />
                 </span>
-                <span className="font-medium text-ink">0 rounds recorded</span>
-                <span className="text-[11px] text-ink-muted">(Rest day)</span>
-              </span>
-
-              <span className="inline-flex items-center gap-1.5" title="Chanted rounds toward daily goal">
-                <span className="inline-block size-3.5 rounded-[3px] border border-[#F59E0B] bg-[#FEF08A] shadow-2xs" />
-                <span className="inline-block size-3.5 rounded-[3px] border border-[#D97706] bg-[#FBBF24] shadow-2xs" />
-                <span className="inline-block size-3.5 rounded-[3px] border border-[#B45309] bg-[#F59E0B] shadow-2xs" />
-                <span className="font-semibold text-amber-900">Partial intensity</span>
-                <span className="text-[11px] text-amber-800/80">(1+ rounds active)</span>
-              </span>
-
-              <span className="inline-flex items-center gap-1.5" title="Daily round commitment fully achieved">
-                <span className="inline-flex size-3.5 items-center justify-center rounded-[3px] border border-peacock-ink bg-peacock-green">
-                  <span className="size-1 rounded-full bg-gold-antique" />
-                </span>
-                <span className="font-semibold text-peacock-deep">Daily target met</span>
+                <span>0 rounds recorded</span>
               </span>
             </div>
 
-            <span className="text-[11px] text-ink-muted font-medium">
-              Tip: Click any box to inspect rounds
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px]">Less</span>
+              <span className="inline-block size-3.5 rounded-[3px] border border-[#F0C869] bg-[#FCE8B2]" title="Partial (low)" />
+              <span className="inline-block size-3.5 rounded-[3px] border border-[#D99526] bg-[#F5B942]" title="Partial (medium)" />
+              <span className="inline-block size-3.5 rounded-[3px] border border-[#B45309] bg-[#D97724]" title="Partial (high)" />
+              <span className="inline-flex size-3.5 items-center justify-center rounded-[3px] border border-[#4A1220] bg-[#6E1F32]" title="Target met">
+                <span className="size-1 rounded-full bg-[#E5C378]" />
+              </span>
+              <span className="text-[11px] font-medium text-[#6E1F32]">More · Target met</span>
+            </div>
+
+            <span className="text-[11px] text-ink-muted">
+              Click any day to inspect rounds
             </span>
           </div>
         </CardContent>

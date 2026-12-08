@@ -12,7 +12,7 @@ export function ChantingSectionTabs({
       id: "japa" as const,
       href: "/sadhana/chant",
       label: "Japa",
-      subtitle: "Chanting Mala",
+      subtitle: "Chant Now (108 Beads)",
       icon: Flame,
     },
     {

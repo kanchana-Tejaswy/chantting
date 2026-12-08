@@ -81,7 +81,12 @@ export function PanchangHero({
             </h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-ink-muted">
               <span className="font-medium text-ink font-serif">
-                {tithiName} ({tithiDevanagari})
+                {tithiName.includes("/")
+                  ? paksha === "shukla"
+                    ? "Purnima"
+                    : "Amavasya"
+                  : tithiName}{" "}
+                ({tithiDevanagari})
               </span>
               <span>•</span>
               <span className="capitalize">{paksha} Paksha</span>
@@ -93,7 +98,7 @@ export function PanchangHero({
           </div>
 
           <div className="flex items-center gap-2 text-xs text-ink/75 pt-1">
-            <span className="inline-flex size-5 items-center justify-center rounded-full bg-krishna-midnight text-gold-antique">
+            <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#5C1D2B] text-[#F3E2B8]">
               <LotusEmblem size={12} />
             </span>
             <span>
@@ -106,10 +111,10 @@ export function PanchangHero({
         {/* Right: Next Ekadashi Countdown & Fasting Banner */}
         {nextEkadashi && (
           <div className="w-full lg:max-w-[420px]">
-            <div className="group relative overflow-hidden rounded-[18px] border border-gold-antique/50 bg-krishna-midnight p-5 sm:p-6 text-ink-on-dark shadow-[0_8px_24px_-6px_rgba(13,22,40,0.4)] transition-all duration-300 hover:border-gold-antique/70">
+            <div className="group relative overflow-hidden rounded-[18px] border border-[rgba(212,175,55,0.25)] bg-[#2D181E] p-5 sm:p-6 text-[#FBF8F1] shadow-[0_10px_28px_-8px_rgba(45,24,30,0.32)] transition-all duration-300 hover:border-[rgba(212,175,55,0.45)]">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(214,168,72,0.22),transparent_65%)]"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(212,175,55,0.16),transparent_65%)]"
               />
 
               <div className="relative z-10 space-y-3.5">
@@ -142,16 +147,16 @@ export function PanchangHero({
                 </div>
 
                 <div>
-                  <h2 className="font-display text-lg font-semibold text-white group-hover:text-gold-light transition-colors">
+                  <h2 className="font-display text-lg font-semibold text-[#FBF8F1] group-hover:text-gold-light transition-colors">
                     {nextEkadashi.name}
                   </h2>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted-dark">
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-[#E5D7C6]/85 tabular-nums">
                     <Clock className="size-3.5 shrink-0 text-gold-antique" aria-hidden="true" />
                     <span>Parana (fast breaking): {nextEkadashi.paranaWindow}</span>
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-white/10 pt-2.5 text-xs text-ink-muted-dark">
+                <div className="flex items-center justify-between border-t border-white/10 pt-2.5 text-xs text-[#E5D7C6]/80">
                   <span className="flex items-center gap-1 text-[11px]">
                     <Sparkles className="size-3 text-gold-antique" aria-hidden="true" />
                     Grains & beans restricted • Extra Japa

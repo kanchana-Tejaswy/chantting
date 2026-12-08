@@ -182,9 +182,9 @@ export function CalendarWorkspace({ initialCalendarData }: CalendarWorkspaceProp
                 onClick={() => setViewMode("grid")}
                 aria-pressed={viewMode === "grid"}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all cursor-pointer",
+                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer",
                   viewMode === "grid"
-                    ? "bg-krishna-midnight text-gold-antique shadow-sacred-xs font-semibold"
+                    ? "bg-[#5C1D2B] text-[#F3E2B8] shadow-xs font-semibold"
                     : "text-ink-muted hover:text-ink hover:bg-linen"
                 )}
               >
@@ -197,9 +197,9 @@ export function CalendarWorkspace({ initialCalendarData }: CalendarWorkspaceProp
                 onClick={() => setViewMode("agenda")}
                 aria-pressed={viewMode === "agenda"}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all cursor-pointer",
+                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer",
                   viewMode === "agenda"
-                    ? "bg-krishna-midnight text-gold-antique shadow-sacred-xs font-semibold"
+                    ? "bg-[#5C1D2B] text-[#F3E2B8] shadow-xs font-semibold"
                     : "text-ink-muted hover:text-ink hover:bg-linen"
                 )}
               >
@@ -229,9 +229,9 @@ export function CalendarWorkspace({ initialCalendarData }: CalendarWorkspaceProp
                 type="button"
                 onClick={() => setFilter(item.id)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer shadow-2xs",
+                  "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer shadow-2xs",
                   active
-                    ? "bg-krishna-midnight text-gold-antique font-semibold ring-1 ring-gold-antique/40 shadow-xs"
+                    ? "bg-[#5C1D2B] text-[#F3E2B8] font-semibold ring-1 ring-[#C29438]/40 shadow-xs"
                     : "border border-sandalwood-border bg-paper text-ink-muted hover:bg-linen hover:text-ink"
                 )}
               >

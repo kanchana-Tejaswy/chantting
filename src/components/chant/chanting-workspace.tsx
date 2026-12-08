@@ -1419,6 +1419,12 @@ export function ChantingWorkspace({ initialData }: ChantingWorkspaceProps) {
         </div>
       </div>
 
+      {/* Minimal one-line orientation */}
+      <p className="text-center text-xs text-ink-muted">
+        Tap the 108-bead Mala below to count · Or switch to{" "}
+        <span className="font-medium text-ink">Enter Names</span> anytime.
+      </p>
+
       {/* Active Mantra Banner */}
       <div className="flex items-center justify-between gap-3 rounded-2xl border border-sandalwood-border/80 bg-paper px-4 py-3.5 text-xs text-ink shadow-xs sm:px-5">
         <div className="flex items-center gap-3 overflow-hidden">

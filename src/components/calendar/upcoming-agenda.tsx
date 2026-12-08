@@ -78,10 +78,10 @@ export function UpcomingAgenda({ days, onSelectDay, filter }: UpcomingAgendaProp
                   className={cn(
                     "flex size-12 sm:size-14 shrink-0 flex-col items-center justify-center rounded-[12px] border tabular-nums transition-colors",
                     day.isToday
-                      ? "border-gold-antique bg-krishna-midnight text-gold-antique font-extrabold shadow-sacred-xs"
+                      ? "border-[#C29438]/60 bg-[#5C1D2B] text-[#F3E2B8] font-bold shadow-2xs"
                       : day.isEkadashi
-                        ? "border-saffron-dye/50 bg-saffron-dye text-white font-bold"
-                        : "border-sandalwood-border/80 bg-paper text-ink"
+                        ? "border-[#E5C5CC] bg-[#F9ECEE] text-[#6E1F32] font-bold"
+                        : "border-[#E5DEC9] bg-[#FAF8F3] text-ink"
                   )}
                 >
                   <span className="text-[10px] uppercase tracking-wider opacity-85">
@@ -104,7 +104,12 @@ export function UpcomingAgenda({ days, onSelectDay, filter }: UpcomingAgendaProp
                     )}
                   </div>
                   <p className="text-xs text-ink-muted font-serif">
-                    {day.tithiName} ({day.tithiDevanagari}) • <span className="capitalize">{day.paksha}</span>
+                    {day.tithiNumber === 15 || day.tithiName.includes("/")
+                      ? day.paksha === "shukla"
+                        ? "Purnima"
+                        : "Amavasya"
+                      : day.tithiName}{" "}
+                    ({day.tithiDevanagari}) • <span className="capitalize">{day.paksha}</span>
                   </p>
                   <p className="text-[11px] text-ink-muted/80">{day.vedicMonth}</p>
                 </div>

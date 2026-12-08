@@ -112,7 +112,7 @@ export function DayDetailDialog({ day, onClose }: DayDetailDialogProps) {
         className="relative flex flex-col w-full max-w-xl max-h-[90vh] overflow-hidden rounded-[24px] border border-gold-antique/40 bg-gradient-to-b from-[#FAF6EC] to-[#F5EFE6] text-ink shadow-[0_24px_64px_-16px_rgba(13,22,40,0.35)]"
       >
         {/* Sacred Header Banner */}
-        <div className="relative border-b border-sandalwood-border/60 bg-gradient-to-r from-krishna-midnight via-[#152336] to-krishna-midnight px-5 py-5 sm:px-7 sm:py-6 text-ink-on-dark">
+        <div className="relative border-b border-[rgba(212,175,55,0.25)] bg-gradient-to-r from-[#2D181E] via-[#3A1F26] to-[#2D181E] px-5 py-5 sm:px-7 sm:py-6 text-[#FBF8F1]">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-12 -end-12 size-40 rounded-full bg-gold-antique/20 blur-xl"

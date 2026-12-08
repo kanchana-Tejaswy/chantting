@@ -25,6 +25,7 @@ interface NavItem {
   href: string;
   label: string;
   shortLabel: string;
+  subtitle: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean }>;
   match?: (pathname: string) => boolean;
   phaseNote?: string;
@@ -38,6 +39,7 @@ const NAV_ITEMS: NavItem[] = [
     href: "/drsti",
     label: "Dṛṣṭi",
     shortLabel: "Dṛṣṭi",
+    subtitle: "Overview & Streaks",
     icon: Compass,
     match: (pathname) =>
       pathname === "/" ||
@@ -51,6 +53,7 @@ const NAV_ITEMS: NavItem[] = [
     href: "/sadhana/chant",
     label: "Japa",
     shortLabel: "Japa",
+    subtitle: "Chant on 108 Beads",
     icon: Flame,
     match: (pathname) => pathname.startsWith("/sadhana/chant"),
     bgImageSrc: "/media/nav-japa.jpg",
@@ -61,6 +64,7 @@ const NAV_ITEMS: NavItem[] = [
     href: "/sadhana",
     label: "Lakshya",
     shortLabel: "Lakshya",
+    subtitle: "Daily Goal & History",
     icon: Target,
     match: (pathname) =>
       pathname.startsWith("/sadhana") &&
@@ -73,6 +77,7 @@ const NAV_ITEMS: NavItem[] = [
     href: "/rooms",
     label: "Satsang",
     shortLabel: "Satsang",
+    subtitle: "Chanting Circles",
     icon: Users,
     match: (pathname) => pathname.startsWith("/rooms") || pathname.startsWith("/satsang"),
     bgImageSrc: "/media/nav-satsang.jpg",
@@ -83,6 +88,7 @@ const NAV_ITEMS: NavItem[] = [
     href: "/calendar",
     label: "Calendar",
     shortLabel: "Calendar",
+    subtitle: "Festivals & Ekadashi",
     icon: CalendarDays,
     match: (pathname) => pathname.startsWith("/calendar") || pathname.startsWith("/panchang"),
     bgImageSrc: "/media/nav-calendar.jpg",
@@ -244,6 +250,7 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
+                title={`${item.label} — ${item.subtitle}`}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "group relative flex min-h-11 items-center justify-between overflow-hidden rounded-[11px] px-3 py-2 text-sm transition-[background-color,color,box-shadow] duration-200 ease-out",
@@ -279,7 +286,21 @@ export function AppShell({
                     strokeWidth={isActive ? 2 : 1.5}
                     aria-hidden={true}
                   />
-                  <span>{getNavLabel(item.href, item.label)}</span>
+                  <span className="flex flex-col leading-tight">
+                    <span>{getNavLabel(item.href, item.label)}</span>
+                    <span
+                      className={cn(
+                        "text-[10px] font-normal tracking-normal",
+                        isActive
+                          ? "text-ink-on-dark/80"
+                          : hasImage
+                            ? "text-ink/70 [@media(hover:hover)]:group-hover:text-ink-on-dark/85 group-focus-visible:text-ink-on-dark/85"
+                            : "text-ink-muted"
+                      )}
+                    >
+                      {item.subtitle}
+                    </span>
+                  </span>
                 </span>
                 {item.phaseNote && (
                   <span

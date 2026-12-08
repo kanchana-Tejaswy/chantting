@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   ArrowRight,
   Award,
@@ -6,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   Flame,
+  Hash,
   Settings2,
   Sparkles,
   Compass,
@@ -53,6 +55,36 @@ export interface PersonalSadhanaDashboardProps {
   activeSankalpa?: SankalpaRecord | null;
 }
 
+function formatHumanSadhanaDate(isoDate: string, todayDate: string): string {
+  try {
+    const [y, m, d] = isoDate.split("-").map(Number);
+    const [ty, tm, td] = todayDate.split("-").map(Number);
+    if (!y || !m || !d) return isoDate;
+    const dateObj = new Date(Date.UTC(y, m - 1, d));
+    const shortMonthDay = dateObj.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    });
+
+    if (ty && tm && td) {
+      const todayMs = Date.UTC(ty, tm - 1, td);
+      const diffDays = Math.round((todayMs - dateObj.getTime()) / 86_400_000);
+      if (diffDays === 0) return `Today · ${shortMonthDay}`;
+      if (diffDays === 1) return `Yesterday · ${shortMonthDay}`;
+    }
+
+    return dateObj.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  } catch {
+    return isoDate;
+  }
+}
+
 export function PersonalSadhanaDashboard({
   displayName,
   timezone,
@@ -85,7 +117,7 @@ export function PersonalSadhanaDashboard({
         <ChantingSectionTabs active="lakshya" />
         <div className="flex items-center gap-2 text-xs font-medium text-ink-muted">
           <Compass className="size-3.5 text-peacock-deep" aria-hidden="true" />
-          <span>Track today&apos;s daily target, analytics, and recorded history</span>
+          <span>Your daily goal, missed-day carry-forward, and past sessions</span>
         </div>
       </div>
 
@@ -685,11 +717,11 @@ export function PersonalSadhanaDashboard({
           </Card>
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card surface="parchment" className="rounded-[20px] p-5 sm:p-6">
-              <CardHeader>
+            <Card surface="parchment" className="flex flex-col rounded-[20px] border-[#E5DEC9] p-5 sm:p-6">
+              <CardHeader className="pb-3">
                 <CardTitle
                   id="activity-heading"
-                  className="flex items-center gap-2 font-serif text-xl"
+                  className="flex items-center gap-2 font-serif text-xl text-ink"
                 >
                   <Clock
                     className="size-4 text-peacock-deep"
@@ -702,43 +734,103 @@ export function PersonalSadhanaDashboard({
                   Latest sessions recorded across manual and Japa Mala modes.
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex flex-1 flex-col justify-between">
                 {recentSessions.length === 0 ? (
-                  <p className="rounded-[12px] border border-sandalwood-border bg-linen px-4 py-3 text-sm text-ink-muted">
+                  <p className="rounded-[12px] border border-[#E5DEC9] bg-[#FAF8F3] px-4 py-3 text-sm text-ink-muted">
                     No separate session entries yet. Completed rounds are still
                     reflected in your daily totals.
                   </p>
                 ) : (
-                  <ul className="divide-y divide-sandalwood-border">
-                    {recentSessions.map((session) => (
-                      <li
-                        key={session.id}
-                        className="flex items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
-                      >
-                        <div className="space-y-0.5">
-                          <p className="text-sm font-semibold text-ink">
-                            {session.method === "japa_mala"
-                              ? "Digital Japa Mala"
-                              : "Manual Counter"}
-                          </p>
-                          <p className="text-xs text-ink-muted tabular-nums">
-                            {session.sadhana_date} · Status: {session.status}
-                          </p>
-                        </div>
-                        <Badge variant="peacock" className="shadow-xs">
-                          {session.rounds_completed}{" "}
-                          {session.rounds_completed === 1 ? "round" : "rounds"}
-                        </Badge>
-                      </li>
-                    ))}
+                  <ul className="divide-y divide-[#E5DEC9]/80">
+                    {recentSessions.map((session) => {
+                      const isMala = session.method === "japa_mala";
+                      const isCompleted = session.status === "completed";
+                      const isPaused = session.status === "paused";
+                      const statusLabel = isCompleted
+                        ? "Completed"
+                        : isPaused
+                          ? "Paused"
+                          : "Active";
+
+                      const roundPillClass =
+                        session.rounds_completed >= 16
+                          ? "border-[#4A1220] bg-[#6E1F32] text-[#F3E2B8]"
+                          : session.rounds_completed > 0
+                            ? "border-[#F0C869] bg-[#FCE8B2]/75 text-amber-950"
+                            : "border-[#E5DEC9] bg-[#F3EFE6] text-ink-muted";
+
+                      return (
+                        <li
+                          key={session.id}
+                          className="flex items-center justify-between gap-3 rounded-xl px-2.5 py-3 -mx-2.5 transition-colors duration-150 hover:bg-[#FAF7F0]"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[#E5DEC9] bg-[#FAF8F3] text-ink-muted"
+                              aria-hidden="true"
+                            >
+                              {isMala ? (
+                                <Sparkles className="size-3.5 text-[#8C6F2D]" />
+                              ) : (
+                                <Hash className="size-3.5 text-peacock-deep" />
+                              )}
+                            </span>
+                            <div className="min-w-0 space-y-0.5">
+                              <p className="truncate text-sm font-semibold text-ink">
+                                {isMala ? "Digital Japa Mala" : "Manual Counter"}
+                              </p>
+                              <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#7A7265] tabular-nums">
+                                <span>
+                                  {formatHumanSadhanaDate(
+                                    session.sadhana_date,
+                                    metrics.todayDate
+                                  )}
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span className="inline-flex items-center gap-1 font-medium text-ink-muted">
+                                  <span
+                                    className={`size-1.5 rounded-full ${
+                                      isCompleted
+                                        ? "bg-[#6E1F32]"
+                                        : isPaused
+                                          ? "bg-[#D99526]"
+                                          : "bg-[#C29438]"
+                                    }`}
+                                    aria-hidden="true"
+                                  />
+                                  <span>{statusLabel}</span>
+                                </span>
+                              </p>
+                            </div>
+                          </div>
+
+                          <span
+                            className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums shadow-2xs ${roundPillClass}`}
+                          >
+                            {session.rounds_completed}{" "}
+                            {session.rounds_completed === 1 ? "round" : "rounds"}
+                          </span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
+
+                <div className="mt-4 flex items-center justify-end border-t border-[#E5DEC9]/80 pt-3">
+                  <Link
+                    href="/drsti#daily-detail-panel"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink transition-colors"
+                  >
+                    <span>View all sessions</span>
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
               </CardContent>
             </Card>
 
-            <Card surface="parchment" className="rounded-[20px] p-5 sm:p-6">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 font-serif text-xl">
+            <Card surface="parchment" className="flex flex-col rounded-[20px] border-[#E5DEC9] p-5 sm:p-6">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 font-serif text-xl text-ink">
                   <Calendar
                     className="size-4 text-peacock-deep"
                     strokeWidth={1.75}
@@ -750,34 +842,85 @@ export function PersonalSadhanaDashboard({
                   Up to 7 most recent recorded Sādhana days.
                 </CardDescription>
               </CardHeader>
-              <CardContent>
-                <ul className="divide-y divide-sandalwood-border">
-                  {metrics.recentDays.map((day) => (
-                    <li
-                      key={day.date}
-                      className="flex items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
-                    >
-                      <div className="space-y-0.5">
-                        <p className="text-sm font-semibold text-ink tabular-nums">
-                          {day.date}
-                        </p>
-                        <p className="text-xs text-ink-muted tabular-nums">
-                          Base {day.originalTarget}
-                          {day.pendingBalance > 0
-                            ? ` + ${day.pendingBalance} carried`
-                            : ""}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-sm font-semibold text-ink tabular-nums">
-                          {day.completedRounds}/{day.effectiveTarget}
-                        </span>
-                        <Badge variant={day.targetMet ? "peacock" : "neutral"} className="shadow-xs">
-                          {day.targetMet ? "Met" : "Active"}
-                        </Badge>
-                      </div>
-                    </li>
-                  ))}
+              <CardContent className="flex-1">
+                <ul className="divide-y divide-[#E5DEC9]/80">
+                  {metrics.recentDays.map((day) => {
+                    const isToday = day.date === metrics.todayDate;
+                    const pct =
+                      day.effectiveTarget > 0
+                        ? Math.min(
+                            100,
+                            Math.round(
+                              (day.completedRounds / day.effectiveTarget) * 100
+                            )
+                          )
+                        : 0;
+
+                    const statusBadge = day.targetMet
+                      ? {
+                          label: "Target Met",
+                          cls: "border-[#4A1220] bg-[#6E1F32] text-[#F3E2B8]",
+                        }
+                      : day.completedRounds > 0
+                        ? {
+                            label: "Partial",
+                            cls: "border-[#F0C869] bg-[#FCE8B2]/80 text-amber-950",
+                          }
+                        : isToday
+                          ? {
+                              label: "In Progress",
+                              cls: "border-[#C29438] bg-[#FAF8F3] text-[#7A2638]",
+                            }
+                          : {
+                              label: "Rest",
+                              cls: "border-[#E5DEC9] bg-[#EFECE4] text-ink-muted",
+                            };
+
+                    return (
+                      <li
+                        key={day.date}
+                        className="space-y-2 rounded-xl px-2.5 py-3 -mx-2.5 transition-colors duration-150 hover:bg-[#FAF7F0]"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0 space-y-0.5">
+                            <p className="text-sm font-semibold text-ink tabular-nums">
+                              {formatHumanSadhanaDate(day.date, metrics.todayDate)}
+                            </p>
+                            <p className="text-xs text-[#7A7265] tabular-nums">
+                              Base {day.originalTarget}
+                              {day.pendingBalance > 0
+                                ? ` + ${day.pendingBalance} carried`
+                                : ""}
+                            </p>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-2.5">
+                            <span className="text-sm font-semibold text-ink tabular-nums">
+                              {day.completedRounds}/{day.effectiveTarget}
+                            </span>
+                            <span
+                              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold shadow-2xs ${statusBadge.cls}`}
+                            >
+                              {statusBadge.label}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Subtle 3px micro progress bar */}
+                        <div
+                          className="h-[3px] w-full overflow-hidden rounded-full bg-[#EFECE4]"
+                          aria-hidden="true"
+                        >
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              day.targetMet ? "bg-[#6E1F32]" : "bg-[#D99526]"
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               </CardContent>
             </Card>

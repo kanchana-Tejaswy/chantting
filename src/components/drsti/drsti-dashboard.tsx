@@ -128,7 +128,7 @@ export function DrstiDashboard({
                   Hare Krishna, {displayName}
                 </h1>
                 <p className="mt-1 font-serif text-sm text-ink-muted sm:text-base">
-                  {formattedDate} · Look through the sacred window of divine remembrance.
+                  {formattedDate} · Your big-picture spiritual overview: streaks, monthly consistency, and lifetime progress.
                 </p>
               </div>
 
@@ -158,6 +158,17 @@ export function DrstiDashboard({
                 >
                   <Flame className="size-4" aria-hidden="true" />
                   <span>Continue Chanting</span>
+                </Link>
+
+                <Link
+                  href="/sadhana"
+                  className={buttonStyles({
+                    variant: "secondary",
+                    size: "md",
+                    className: "shadow-2xs active:scale-[0.98]",
+                  })}
+                >
+                  <span>Daily Goal (Lakshya)</span>
                 </Link>
 
                 <Dialog>
@@ -574,26 +585,41 @@ export function DrstiDashboard({
           </div>
         </div>
 
-        <Card surface="parchment" className="p-6">
-          {/* Month selector chips */}
-          <div className="mb-6 flex flex-wrap items-center gap-1.5 border-b border-sandalwood-border/60 pb-4">
-            <span className="text-xs font-semibold text-ink-muted uppercase mr-1">
-              Month:
+        <Card surface="parchment" className="p-5 sm:p-6 border-[#E5DEC9]">
+          {/* Month selector chips: horizontally scrollable, zero-round months de-emphasized */}
+          <div className="mb-5 flex items-center gap-1.5 overflow-x-auto border-b border-[#E5DEC9] pb-3.5 scrollbar-none">
+            <span className="shrink-0 text-[11px] font-semibold tracking-wide text-ink-muted uppercase mr-1">
+              Month
             </span>
             {analytics.availableMonths.map((m) => {
               const isSelected = m.monthIndex === analytics.selectedMonth;
+              const hasRounds = m.totalRounds > 0;
               return (
                 <Link
                   key={m.monthIndex}
                   href={`/drsti?year=${analytics.selectedYear}&month=${m.monthIndex + 1}`}
                   className={cn(
-                    "rounded-lg px-2.5 py-1 text-xs font-medium transition-colors",
+                    "inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs tabular-nums transition-all duration-150",
                     isSelected
-                      ? "bg-gold-antique text-white font-semibold"
-                      : "bg-paper text-ink-muted hover:bg-linen hover:text-ink border border-sandalwood-border/60"
+                      ? "border border-[#C29438] bg-[#FCE8B2]/70 font-semibold text-[#6E1F32] shadow-2xs"
+                      : hasRounds
+                        ? "border border-[#E5DEC9] bg-[#FAF8F3] font-medium text-ink hover:border-[#C29438]/60 hover:bg-paper"
+                        : "border border-transparent text-ink-muted/65 hover:bg-linen/70 hover:text-ink"
                   )}
                 >
-                  {m.monthShort} ({m.totalRounds})
+                  <span>{m.monthShort}</span>
+                  <span
+                    className={cn(
+                      "text-[11px]",
+                      isSelected
+                        ? "text-[#7A2638]"
+                        : hasRounds
+                          ? "text-ink-muted"
+                          : "text-ink-muted/50"
+                    )}
+                  >
+                    ({m.totalRounds})
+                  </span>
                 </Link>
               );
             })}
@@ -605,6 +631,7 @@ export function DrstiDashboard({
               dailyTrends={analytics.selectedMonthDailyTrends}
               monthLabel={selectedMonthLabel}
               year={analytics.selectedYear}
+              todayDate={todayDate}
             />
           ) : (
             <MonthlyTrendChart
@@ -614,36 +641,62 @@ export function DrstiDashboard({
             />
           )}
 
-          {/* Previous-Period Comparison Footnote */}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-sandalwood-border/60 pt-4 text-xs text-ink-muted">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-ink">Month-over-Month Comparison:</span>
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold tabular-nums",
-                  analytics.momComparison.trend === "up" && "bg-peacock-green/10 text-peacock-green",
-                  analytics.momComparison.trend === "down" && "bg-[#7A2638]/10 text-[#7A2638]",
-                  analytics.momComparison.trend === "flat" && "bg-sandalwood-border text-ink-muted"
-                )}
-              >
-                {analytics.momComparison.trend === "up" && <TrendingUp className="size-3" />}
-                {analytics.momComparison.trend === "down" && <TrendingDown className="size-3" />}
-                {analytics.momComparison.trend === "flat" && <Minus className="size-3" />}
-                <span>
-                  {analytics.momComparison.absoluteChange >= 0 ? "+" : ""}
-                  {analytics.momComparison.absoluteChange} rounds
-                </span>
-                {analytics.momComparison.percentageChange !== null && (
-                  <span>
-                    ({analytics.momComparison.percentageChange >= 0 ? "+" : ""}
-                    {analytics.momComparison.percentageChange}%)
+          {/* Smarter Month-over-Month Comparison Footnote */}
+          {(() => {
+            const [tYear, tMonth, tDay] = todayDate.split("-").map(Number);
+            const isCurrentInProgressMonth =
+              analytics.selectedYear === tYear &&
+              analytics.selectedMonth + 1 === tMonth;
+            const prevMonthObj =
+              analytics.selectedMonth > 0
+                ? analytics.availableMonths[analytics.selectedMonth - 1]
+                : null;
+            return (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5DEC9] pt-4 text-xs text-ink-muted">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-ink">
+                    Month-over-Month Comparison:
                   </span>
-                )}
-              </span>
-            </div>
+                  {isCurrentInProgressMonth && (
+                    <span className="rounded-md border border-[#E5DEC9] bg-[#FAF8F3] px-2 py-0.5 text-[10px] font-semibold text-ink-muted uppercase tracking-wide">
+                      Month-to-date
+                    </span>
+                  )}
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-semibold tabular-nums",
+                      analytics.momComparison.trend === "up" &&
+                        "border-emerald-800/15 bg-emerald-950/5 text-emerald-800",
+                      analytics.momComparison.trend === "down" &&
+                        "border-[#7A2638]/15 bg-[#7A2638]/8 text-[#7A2638]",
+                      analytics.momComparison.trend === "flat" &&
+                        "border-[#E5DEC9] bg-[#F3EFE6] text-ink-muted"
+                    )}
+                  >
+                    {analytics.momComparison.trend === "up" && <TrendingUp className="size-3" />}
+                    {analytics.momComparison.trend === "down" && <TrendingDown className="size-3" />}
+                    {analytics.momComparison.trend === "flat" && <Minus className="size-3" />}
+                    <span>
+                      {analytics.momComparison.absoluteChange >= 0 ? "+" : ""}
+                      {analytics.momComparison.absoluteChange} rounds
+                    </span>
+                    {analytics.momComparison.percentageChange !== null && (
+                      <span>
+                        ({analytics.momComparison.percentageChange >= 0 ? "+" : ""}
+                        {analytics.momComparison.percentageChange}%)
+                      </span>
+                    )}
+                  </span>
+                </div>
 
-            <span>{analytics.momComparison.label}</span>
-          </div>
+                <span className="tabular-nums text-ink-muted">
+                  {isCurrentInProgressMonth && prevMonthObj
+                    ? `${selectedMonthObj?.monthShort ?? "Current"} 1–${tDay}: ${selectedMonthObj?.totalRounds ?? 0} rounds vs ${prevMonthObj.monthShort} total: ${prevMonthObj.totalRounds} rounds`
+                    : analytics.momComparison.label}
+                </span>
+              </div>
+            );
+          })()}
         </Card>
       </section>
 

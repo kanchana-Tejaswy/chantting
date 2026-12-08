@@ -74,122 +74,295 @@ export interface AnalyticsViewProps {
   initialDayDetail: SadhanaDayDetailPayload;
 }
 
+function formatChartHoverDate(isoDate: string): string {
+  try {
+    const [y, m, d] = isoDate.split("-").map(Number);
+    if (!y || !m || !d) return isoDate;
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  } catch {
+    return isoDate;
+  }
+}
+
+/**
+ * Generates a smooth cubic Bezier SVG path clamped within [minY, maxY]
+ * so zero-value stretches never dip below the chart baseline.
+ */
+function buildSmoothLinePath(
+  pts: { x: number; y: number }[],
+  minY: number,
+  maxY: number
+): string {
+  if (pts.length === 0) return "";
+  if (pts.length === 1) return `M ${pts[0]!.x.toFixed(1)} ${pts[0]!.y.toFixed(1)}`;
+  const clampY = (y: number) => Math.max(minY, Math.min(maxY, y));
+  let d = `M ${pts[0]!.x.toFixed(1)} ${pts[0]!.y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)]!;
+    const p1 = pts[i]!;
+    const p2 = pts[i + 1]!;
+    const p3 = pts[Math.min(pts.length - 1, i + 2)]!;
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = clampY(p1.y + (p2.y - p0.y) / 6);
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = clampY(p2.y - (p3.y - p1.y) / 6);
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
 export function DailyTrendChart({
   dailyTrends,
   monthLabel,
   year,
+  todayDate,
 }: {
   dailyTrends: DayTrendPoint[];
   monthLabel: string;
   year: number;
+  todayDate?: string;
 }) {
-  const maxRounds = Math.max(
-    16,
-    ...dailyTrends.map((d) => Math.max(d.rounds, d.target))
-  );
-  const chartHeight = 140;
-  const chartWidth = 600;
-  const paddingLeft = 32;
-  const paddingRight = 16;
-  const paddingTop = 20;
-  const paddingBottom = 28;
-  const plotWidth = chartWidth - paddingLeft - paddingRight;
-  const plotHeight = chartHeight - paddingTop - paddingBottom;
-  const dayCount = dailyTrends.length;
-  const colWidth = plotWidth / dayCount;
-  const barWidth = Math.max(6, Math.floor(colWidth * 0.65));
+  const [hoveredIdx, setHoveredIdx] = React.useState<number | null>(null);
+  const [scaleToTarget, setScaleToTarget] = React.useState(false);
 
   const sampleTarget =
     dailyTrends.find((d) => d.target > 0)?.target ?? 16;
+  const maxActual = Math.max(0, ...dailyTrends.map((d) => d.rounds));
+  const isTargetFarAboveActual =
+    sampleTarget > 0 && maxActual < sampleTarget * 0.35;
+
+  const yMax =
+    !isTargetFarAboveActual || scaleToTarget
+      ? Math.max(16, maxActual, sampleTarget)
+      : Math.max(10, Math.ceil(maxActual * 1.25));
+
+  const yTicks = [0, Math.round(yMax / 3), Math.round((yMax * 2) / 3), yMax];
+
+  const chartHeight = 184;
+  const chartWidth = 720;
+  const paddingLeft = 28;
+  const paddingRight = 6;
+  const paddingTop = 18;
+  const paddingBottom = 28;
+  const plotWidth = chartWidth - paddingLeft - paddingRight;
+  const plotHeight = chartHeight - paddingTop - paddingBottom;
+  const baselineY = paddingTop + plotHeight;
+  const dayCount = Math.max(1, dailyTrends.length);
+  const colWidth = plotWidth / dayCount;
+
+  const showTargetLine = sampleTarget <= yMax;
   const targetY =
-    paddingTop + plotHeight - (sampleTarget / maxRounds) * plotHeight;
+    baselineY - Math.min(1, sampleTarget / yMax) * plotHeight;
+  const hoveredPoint = hoveredIdx !== null ? dailyTrends[hoveredIdx] ?? null : null;
+
+  // Build active points stopping at the last non-future day
+  const activePoints = dailyTrends
+    .map((d, idx) => ({
+      d,
+      idx,
+      x: paddingLeft + idx * colWidth + colWidth / 2,
+      y: baselineY - Math.min(1, d.rounds / yMax) * plotHeight,
+    }))
+    .filter((pt) => pt.d.status !== "future");
+
+  const linePath = buildSmoothLinePath(activePoints, paddingTop, baselineY);
+  const areaPath =
+    activePoints.length >= 2
+      ? `${linePath} L ${activePoints[activePoints.length - 1]!.x.toFixed(1)} ${baselineY.toFixed(1)} L ${activePoints[0]!.x.toFixed(1)} ${baselineY.toFixed(1)} Z`
+      : "";
+
+  const gradientId = React.useId();
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-medium text-ink">
+        <span className="font-semibold text-ink">
           {monthLabel} {year} · Daily Chanting Activity
         </span>
-        <div className="flex items-center gap-3 text-ink-muted">
-          <span className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-[3px] bg-peacock-green" />
-            <span>Target met</span>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-[3px] bg-gold-antique" />
-            <span>Partial</span>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-[3px] border border-sandalwood-border bg-linen" />
-            <span>Rest / 0</span>
-          </span>
+
+        <div className="flex flex-wrap items-center gap-3 text-ink-muted">
+          {isTargetFarAboveActual && (
+            <div className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center rounded-md border border-[#E5DEC9] bg-[#FAF8F3] px-2 py-0.5 text-[11px] font-medium text-[#7A2638] tabular-nums">
+                Daily Target: {sampleTarget}r
+              </span>
+              <button
+                type="button"
+                onClick={() => setScaleToTarget((prev) => !prev)}
+                className="rounded-md border border-[#E5DEC9] bg-paper px-2 py-0.5 text-[11px] font-medium text-ink-muted hover:border-[#C29438]/60 hover:text-ink transition-colors cursor-pointer"
+              >
+                {scaleToTarget ? "Focus Activity" : "Scale to Target"}
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center gap-3">
+            <span className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full bg-[#6E1F32] ring-1 ring-paper" />
+              <span>Target met</span>
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full bg-[#D97724]" />
+              <span>Partial</span>
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-[#CFC7B8]" />
+              <span>Rest / 0</span>
+            </span>
+          </div>
         </div>
       </div>
+
+      {/* Interactive Hover / Focus Tooltip */}
+      {hoveredPoint && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] px-3 py-1.5 text-xs shadow-2xs transition-all duration-150"
+        >
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-ink">
+              {formatChartHoverDate(hoveredPoint.date)}
+            </span>
+            <span className="text-ink-muted">·</span>
+            <span className="tabular-nums font-medium text-ink">
+              {hoveredPoint.rounds} / {hoveredPoint.target} rounds
+            </span>
+          </div>
+          <span
+            className={cn(
+              "inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold",
+              hoveredPoint.targetMet
+                ? "bg-[#6E1F32] text-[#F3E2B8]"
+                : hoveredPoint.rounds > 0
+                  ? "bg-[#FCE8B2] text-amber-950"
+                  : "bg-[#E7E2D8] text-ink-muted"
+            )}
+          >
+            {hoveredPoint.targetMet
+              ? "Target met"
+              : hoveredPoint.rounds > 0
+                ? "Partial"
+                : hoveredPoint.status === "future"
+                  ? "Upcoming"
+                  : "Rest day"}
+          </span>
+        </div>
+      )}
 
       <div className="overflow-x-auto">
         <svg
           viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-          className="h-44 w-full min-w-[500px]"
+          className="w-full min-w-[440px] h-auto max-h-[220px]"
           aria-label={`Daily chanting trend for ${monthLabel} ${year}`}
           role="img"
         >
-          {/* Target reference line */}
-          <line
-            x1={paddingLeft}
-            y1={targetY}
-            x2={chartWidth - paddingRight}
-            y2={targetY}
-            stroke="#C49A45"
-            strokeWidth="1"
-            strokeDasharray="4 4"
-            opacity="0.6"
-          />
-          <text
-            x={paddingLeft + 4}
-            y={targetY - 4}
-            fill="#8C6F2D"
-            fontSize="9"
-            fontFamily="sans-serif"
-          >
-            Target ({sampleTarget}r)
-          </text>
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="rgba(200, 146, 40, 0.18)" />
+              <stop offset="100%" stopColor="rgba(200, 146, 40, 0)" />
+            </linearGradient>
+          </defs>
 
-          {/* Baseline */}
-          <line
-            x1={paddingLeft}
-            y1={paddingTop + plotHeight}
-            x2={chartWidth - paddingRight}
-            y2={paddingTop + plotHeight}
-            stroke="#D6CDBF"
-            strokeWidth="1"
-          />
+          {/* Y-Axis Ticks & Horizontal Gridlines */}
+          {yTicks.map((tick) => {
+            const y = baselineY - (tick / yMax) * plotHeight;
+            return (
+              <g key={tick}>
+                <line
+                  x1={paddingLeft}
+                  y1={y}
+                  x2={chartWidth - paddingRight}
+                  y2={y}
+                  stroke={tick === 0 ? "#D6CDBF" : "#EDE7DA"}
+                  strokeWidth="1"
+                  strokeDasharray={tick === 0 ? undefined : "3 3"}
+                />
+                <text
+                  x={paddingLeft - 6}
+                  y={y + 3}
+                  textAnchor="end"
+                  fill="#8B8170"
+                  fontSize="9"
+                  fontFamily="sans-serif"
+                >
+                  {tick}
+                </text>
+              </g>
+            );
+          })}
 
-          {/* Day columns */}
+          {/* Target reference line when scaled to target */}
+          {showTargetLine && (
+            <>
+              <line
+                x1={paddingLeft}
+                y1={targetY}
+                x2={chartWidth - paddingRight}
+                y2={targetY}
+                stroke="#C29438"
+                strokeWidth="1"
+                strokeDasharray="4 4"
+                opacity="0.75"
+              />
+              <text
+                x={chartWidth - paddingRight - 4}
+                y={Math.max(10, targetY - 4)}
+                textAnchor="end"
+                fill="#8C6F2D"
+                fontSize="9"
+                fontWeight="600"
+                fontFamily="sans-serif"
+              >
+                Target ({sampleTarget}r)
+              </text>
+            </>
+          )}
+
+          {/* Soft Gradient Area Fill & Smooth Line */}
+          {areaPath && <path d={areaPath} fill={`url(#${gradientId})`} />}
+          {linePath && (
+            <path
+              d={linePath}
+              fill="none"
+              stroke="#C89228"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+
+          {/* Day nodes, crosshair & hit columns */}
           {dailyTrends.map((d, idx) => {
-            const xCenter = paddingLeft + idx * colWidth + colWidth / 2;
-            const x = xCenter - barWidth / 2;
-            const barH =
-              d.rounds > 0
-                ? Math.max(4, (d.rounds / maxRounds) * plotHeight)
-                : 0;
-            const y = paddingTop + plotHeight - barH;
-
+            const colX = paddingLeft + idx * colWidth;
+            const xCenter = colX + colWidth / 2;
+            const yVal = baselineY - Math.min(1, d.rounds / yMax) * plotHeight;
             const isFuture = d.status === "future";
-            const barFill = isFuture
-              ? "transparent"
-              : d.targetMet
-                ? "#225A45"
-                : d.rounds > 0
-                  ? "#C49A45"
-                  : "#DFD9CE";
+            const isToday = Boolean(todayDate && d.date === todayDate);
+            const isHovered = hoveredIdx === idx;
 
             const showDayLabel =
+              isToday ||
               d.dayOfMonth === 1 ||
               d.dayOfMonth % 5 === 0 ||
               d.dayOfMonth === dayCount;
 
             return (
-              <g key={d.date} tabIndex={0} className="focus:outline-hidden">
+              <g
+                key={d.date}
+                tabIndex={0}
+                onMouseEnter={() => setHoveredIdx(idx)}
+                onMouseLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
+                onFocus={() => setHoveredIdx(idx)}
+                onBlur={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
+                className="cursor-pointer focus:outline-hidden"
+              >
                 <title>
                   {`${d.date}: ${d.rounds} rounds (Target: ${d.target}) · ${
                     d.targetMet
@@ -202,37 +375,99 @@ export function DailyTrendChart({
                   }`}
                 </title>
 
-                {d.rounds > 0 ? (
-                  <rect
-                    x={x}
-                    y={y}
-                    width={barWidth}
-                    height={barH}
-                    rx="3"
-                    fill={barFill}
-                    className="transition-opacity duration-150 hover:opacity-80"
+                {/* Invisible hit column */}
+                <rect
+                  x={colX}
+                  y={paddingTop}
+                  width={colWidth}
+                  height={plotHeight}
+                  fill="transparent"
+                />
+
+                {/* Vertical dashed crosshair on hover/focus */}
+                {isHovered && (
+                  <line
+                    x1={xCenter}
+                    y1={paddingTop}
+                    x2={xCenter}
+                    y2={baselineY}
+                    stroke="#C29438"
+                    strokeWidth="1"
+                    strokeDasharray="3 3"
+                    opacity="0.75"
                   />
+                )}
+
+                {/* Node halo on hover */}
+                {isHovered && !isFuture && (
+                  <circle
+                    cx={xCenter}
+                    cy={yVal}
+                    r={7}
+                    fill={d.targetMet ? "rgba(110, 31, 50, 0.16)" : "rgba(217, 119, 36, 0.2)"}
+                  />
+                )}
+
+                {/* Status-colored data node */}
+                {!isFuture ? (
+                  d.targetMet ? (
+                    <circle
+                      cx={xCenter}
+                      cy={yVal}
+                      r={isHovered ? 5 : 4}
+                      fill="#6E1F32"
+                      stroke="#FAF8F3"
+                      strokeWidth="1.5"
+                    />
+                  ) : d.rounds > 0 ? (
+                    <circle
+                      cx={xCenter}
+                      cy={yVal}
+                      r={isHovered ? 4.5 : 3.5}
+                      fill="#D97724"
+                      stroke="#FAF8F3"
+                      strokeWidth="1.2"
+                    />
+                  ) : (
+                    <circle
+                      cx={xCenter}
+                      cy={baselineY}
+                      r={isHovered ? 3 : 2}
+                      fill="#CFC7B8"
+                    />
+                  )
                 ) : (
                   <circle
                     cx={xCenter}
-                    cy={paddingTop + plotHeight - 2}
-                    r={isFuture ? 1 : 1.5}
-                    fill={isFuture ? "#D6CDBF" : "#A69B89"}
-                    opacity={isFuture ? 0.35 : 0.7}
+                    cy={baselineY}
+                    r={1.4}
+                    fill="#E5DEC9"
+                    opacity={0.4}
                   />
                 )}
 
                 {showDayLabel && (
                   <text
                     x={xCenter}
-                    y={paddingTop + plotHeight + 16}
+                    y={baselineY + 16}
                     textAnchor="middle"
-                    fill="#756D5C"
+                    fill={isToday ? "#7A2638" : "#756D5C"}
+                    fontWeight={isToday ? "700" : "400"}
+                    opacity={isFuture ? 0.4 : 1}
                     fontSize="10"
                     fontFamily="sans-serif"
                   >
                     {d.dayOfMonth}
                   </text>
+                )}
+
+                {isToday && (
+                  <circle
+                    cx={xCenter}
+                    cy={baselineY + 22}
+                    r={2}
+                    fill="#7A2638"
+                  />
                 )}
               </g>
             );
@@ -252,90 +487,190 @@ export function MonthlyTrendChart({
   selectedMonth: number;
   year: number;
 }) {
+  const [hoveredMonth, setHoveredMonth] = React.useState<number | null>(null);
   const maxRounds = Math.max(1, ...monthlyTrends.map((m) => m.totalRounds));
-  const chartHeight = 140;
-  const chartWidth = 600;
-  const paddingLeft = 32;
-  const paddingRight = 16;
+  const yTicks = [0, Math.round(maxRounds / 3), Math.round((maxRounds * 2) / 3), maxRounds];
+  const chartHeight = 184;
+  const chartWidth = 720;
+  const paddingLeft = 28;
+  const paddingRight = 6;
   const paddingTop = 20;
   const paddingBottom = 28;
   const plotWidth = chartWidth - paddingLeft - paddingRight;
   const plotHeight = chartHeight - paddingTop - paddingBottom;
+  const baselineY = paddingTop + plotHeight;
   const colWidth = plotWidth / 12;
-  const barWidth = Math.max(14, Math.floor(colWidth * 0.6));
+  const hoveredPoint =
+    hoveredMonth !== null ? monthlyTrends[hoveredMonth] ?? null : null;
+
+  const points = monthlyTrends.map((m) => ({
+    m,
+    x: paddingLeft + m.monthIndex * colWidth + colWidth / 2,
+    y: baselineY - (m.totalRounds / maxRounds) * plotHeight,
+  }));
+
+  const linePath = buildSmoothLinePath(points, paddingTop, baselineY);
+  const areaPath =
+    points.length >= 2
+      ? `${linePath} L ${points[points.length - 1]!.x.toFixed(1)} ${baselineY.toFixed(1)} L ${points[0]!.x.toFixed(1)} ${baselineY.toFixed(1)} Z`
+      : "";
+  const gradientId = React.useId();
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-medium text-ink">
+        <span className="font-semibold text-ink">
           {year} Monthly Totals Trend
         </span>
         <span className="text-ink-muted">
-          Selected month is highlighted in gold
+          Selected month is highlighted in saffron gold
         </span>
       </div>
+
+      {hoveredPoint && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] px-3 py-1.5 text-xs shadow-2xs"
+        >
+          <span className="font-semibold text-ink">{hoveredPoint.monthLabel} {year}</span>
+          <span className="tabular-nums text-ink-muted">
+            {hoveredPoint.totalRounds.toLocaleString()} rounds · {hoveredPoint.chantingDays} active days · {hoveredPoint.targetMetDays} targets met
+          </span>
+        </div>
+      )}
 
       <div className="overflow-x-auto">
         <svg
           viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-          className="h-44 w-full min-w-[500px]"
+          className="w-full min-w-[440px] h-auto max-h-[220px]"
           aria-label={`Monthly chanting trend for ${year}`}
           role="img"
         >
-          {/* Baseline */}
-          <line
-            x1={paddingLeft}
-            y1={paddingTop + plotHeight}
-            x2={chartWidth - paddingRight}
-            y2={paddingTop + plotHeight}
-            stroke="#D6CDBF"
-            strokeWidth="1"
-          />
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="rgba(200, 146, 40, 0.18)" />
+              <stop offset="100%" stopColor="rgba(200, 146, 40, 0)" />
+            </linearGradient>
+          </defs>
 
-          {monthlyTrends.map((m) => {
-            const xCenter = paddingLeft + m.monthIndex * colWidth + colWidth / 2;
-            const x = xCenter - barWidth / 2;
-            const barH =
-              m.totalRounds > 0
-                ? Math.max(4, (m.totalRounds / maxRounds) * plotHeight)
-                : 0;
-            const y = paddingTop + plotHeight - barH;
+          {/* Y-Axis Ticks & Gridlines */}
+          {yTicks.map((tick) => {
+            const y = baselineY - (tick / maxRounds) * plotHeight;
+            return (
+              <g key={tick}>
+                <line
+                  x1={paddingLeft}
+                  y1={y}
+                  x2={chartWidth - paddingRight}
+                  y2={y}
+                  stroke={tick === 0 ? "#D6CDBF" : "#EDE7DA"}
+                  strokeWidth="1"
+                  strokeDasharray={tick === 0 ? undefined : "3 3"}
+                />
+                <text
+                  x={paddingLeft - 6}
+                  y={y + 3}
+                  textAnchor="end"
+                  fill="#8B8170"
+                  fontSize="9"
+                  fontFamily="sans-serif"
+                >
+                  {tick}
+                </text>
+              </g>
+            );
+          })}
+
+          {areaPath && <path d={areaPath} fill={`url(#${gradientId})`} />}
+          {linePath && (
+            <path
+              d={linePath}
+              fill="none"
+              stroke="#C89228"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+
+          {points.map(({ m, x: xCenter, y: yVal }) => {
+            const colX = paddingLeft + m.monthIndex * colWidth;
             const isSelected = m.monthIndex === selectedMonth;
+            const isHovered = hoveredMonth === m.monthIndex;
 
             return (
-              <g key={m.monthIndex} tabIndex={0} className="focus:outline-hidden">
+              <g
+                key={m.monthIndex}
+                tabIndex={0}
+                onMouseEnter={() => setHoveredMonth(m.monthIndex)}
+                onMouseLeave={() =>
+                  setHoveredMonth((prev) => (prev === m.monthIndex ? null : prev))
+                }
+                onFocus={() => setHoveredMonth(m.monthIndex)}
+                onBlur={() =>
+                  setHoveredMonth((prev) => (prev === m.monthIndex ? null : prev))
+                }
+                className="cursor-pointer focus:outline-hidden"
+              >
                 <title>
                   {`${m.monthLabel}: ${m.totalRounds} rounds · ${m.chantingDays} chanting days · ${m.targetMetDays} targets met`}
                 </title>
 
+                <rect
+                  x={colX}
+                  y={paddingTop}
+                  width={colWidth}
+                  height={plotHeight}
+                  fill="transparent"
+                />
+
+                {isHovered && (
+                  <line
+                    x1={xCenter}
+                    y1={paddingTop}
+                    x2={xCenter}
+                    y2={baselineY}
+                    stroke="#C29438"
+                    strokeWidth="1"
+                    strokeDasharray="3 3"
+                    opacity="0.75"
+                  />
+                )}
+
+                {(isHovered || isSelected) && (
+                  <circle
+                    cx={xCenter}
+                    cy={yVal}
+                    r={7}
+                    fill={isSelected ? "rgba(217, 119, 36, 0.22)" : "rgba(110, 31, 50, 0.14)"}
+                  />
+                )}
+
                 {m.totalRounds > 0 ? (
-                  <rect
-                    x={x}
-                    y={y}
-                    width={barWidth}
-                    height={barH}
-                    rx="4"
-                    fill={isSelected ? "#C49A45" : "#225A45"}
-                    stroke={isSelected ? "#8C6F2D" : "transparent"}
-                    strokeWidth={isSelected ? 1.5 : 0}
-                    className="transition-all duration-150 hover:opacity-80"
+                  <circle
+                    cx={xCenter}
+                    cy={yVal}
+                    r={isSelected || isHovered ? 5 : 4}
+                    fill={isSelected ? "#D97724" : "#6E1F32"}
+                    stroke="#FAF8F3"
+                    strokeWidth="1.5"
                   />
                 ) : (
                   <circle
                     cx={xCenter}
-                    cy={paddingTop + plotHeight - 2}
-                    r={2}
-                    fill="#A69B89"
-                    opacity={0.6}
+                    cy={baselineY}
+                    r={isHovered ? 3 : 2.2}
+                    fill="#CFC7B8"
                   />
                 )}
 
                 <text
                   x={xCenter}
-                  y={paddingTop + plotHeight + 16}
+                  y={baselineY + 16}
                   textAnchor="middle"
-                  fill={isSelected ? "#111927" : "#756D5C"}
-                  fontWeight={isSelected ? "600" : "400"}
+                  fill={isSelected ? "#6E1F32" : "#756D5C"}
+                  fontWeight={isSelected ? "700" : "400"}
                   fontSize="10"
                   fontFamily="sans-serif"
                 >
